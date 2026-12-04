@@ -1,7 +1,8 @@
 import 'dart:async';
-import 'dart:math' show ln10, log, max, min;
+import 'dart:math' show ln10, log;
 
 import 'package:bonplein_flutter/data/repositories/station_service_repository.dart';
+import 'package:bonplein_flutter/domain/models/coordonnees.dart';
 import 'package:bonplein_flutter/domain/models/station_service.dart';
 import 'package:bonplein_flutter/domain/models/type_carburant.dart';
 import 'package:bonplein_flutter/utils/math_utils.dart';
@@ -9,28 +10,14 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
-typedef Coordonnees = ({double latitude, double longitude});
 typedef AddressSuggestion = ({String label, double latitude, double longitude});
 
-enum PriceLevel { bas, moyen, eleve }
-
-TypeCarburant? _carburantDepuisBouton(String bouton) {
-  return switch (bouton) {
-    'SP95' => TypeCarburant.sp95,
-    'SP95-E10' || 'E10' => TypeCarburant.e10,
-    'SP98' => TypeCarburant.sp98,
-    'Gazole' => TypeCarburant.gazole,
-    'E85' => TypeCarburant.e85,
-    'GPL' || 'GPL-c' => TypeCarburant.gplc,
-    _ => null,
-  };
-}
-
+/// Recherche d'adresse et liste des stations autour de l'adresse choisie
 class Page1ViewModel extends ChangeNotifier {
   Page1ViewModel({required StationServiceRepository repository})
-      : _repository = repository;
+    : _repository = repository;
 
-  /// Nombre de stations affichées au minimum, même si elles sont loin.
+  /// Nombre de stations affichées au minimum même si elles sont loin
   static const stationsMinimum = 5;
 
   final StationServiceRepository _repository;
@@ -45,9 +32,6 @@ class Page1ViewModel extends ChangeNotifier {
   String? _positionLabel;
   TypeCarburant _carburant = TypeCarburant.sp95;
   List<Station> _stations = [];
-  Station? _selected;
-  double _prixMin = 0;
-  double _prixMax = 0;
   bool _isLoading = false;
   String? _errorMessage;
   int _requestId = 0;
@@ -63,19 +47,13 @@ class Page1ViewModel extends ChangeNotifier {
   String? get positionLabel => _positionLabel;
   TypeCarburant get carburant => _carburant;
   List<Station> get stations => _stations;
-  Station? get selectedStation => _selected;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   bool get hasLocation => _position != null;
   bool get triParPrix => _triParPrix;
   List<AddressSuggestion> get suggestions => _suggestions;
 
-  double? prixDe(Station station) {
-    for (final c in station.carburants) {
-      if (c.type == _carburant) return c.prix;
-    }
-    return null;
-  }
+  double? prixDe(Station station) => station.prixPourCarburant(_carburant);
 
   double? distanceKm(Station station) {
     final depart = _position;
@@ -94,28 +72,16 @@ class Page1ViewModel extends ChangeNotifier {
     return calculerTempsTrajetEnMinutes(km, 40);
   }
 
-  /// Vert, orange ou rouge, selon le prix par rapport aux autres stations.
-  PriceLevel? niveauPrix(Station station) {
-    final prix = prixDe(station);
-    if (prix == null) return null;
-    final ecart = _prixMax - _prixMin;
-    if (ecart <= 0) return PriceLevel.bas;
-    final ratio = (prix - _prixMin) / ecart;
-    if (ratio < 1 / 3) return PriceLevel.bas;
-    if (ratio < 2 / 3) return PriceLevel.moyen;
-    return PriceLevel.eleve;
-  }
-
-  /// Barre de recherche ou bouton de localisation, on choisit une position.
+  /// Position choisie avec la barre de recherche ou le bouton de localisation
   Future<void> selectLocation(String label, Coordonnees position) {
     _positionLabel = label;
     _position = position;
     return loadStations();
   }
 
-  /// Récupère la position GPS de l'utilisateur, pour proposer en premier
-  /// les adresses proches de lui. Sans permission, on ne fait rien.
-  Future<void> loadUserPosition() async {
+  /// Récupère la position GPS de l'utilisateur pour proposer en premier
+  /// les adresses proches de lui, renvoie null sans permission
+  Future<Coordonnees?> loadUserPosition() async {
     try {
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
@@ -123,16 +89,17 @@ class Page1ViewModel extends ChangeNotifier {
       }
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
-        return;
+        return null;
       }
       final p = await Geolocator.getCurrentPosition();
-      _userPosition = (latitude: p.latitude, longitude: p.longitude);
+      return _userPosition = (latitude: p.latitude, longitude: p.longitude);
     } on Exception {
-      // GPS désactivé : la recherche marche quand même, sans priorité.
+      // Sans GPS la recherche marche quand même mais sans priorité
+      return null;
     }
   }
 
-  /// Appelée à chaque lettre tapée dans la barre de recherche.
+  /// Appelée à chaque lettre tapée dans la barre de recherche
   void searchAddress(String text) {
     _debounce?.cancel();
     final query = text.trim();
@@ -142,7 +109,7 @@ class Page1ViewModel extends ChangeNotifier {
       _notify();
       return;
     }
-    // On attend 400 ms sans frappe avant d'appeler l'API.
+    // On attend 400 ms sans frappe avant d'appeler l'API
     _debounce = Timer(const Duration(milliseconds: 400), () async {
       final requestId = ++_addressRequestId;
       try {
@@ -173,13 +140,12 @@ class Page1ViewModel extends ChangeNotifier {
     );
     final features = (response.data?['features'] as List<dynamic>?) ?? [];
     final results = [
-      for (final f in features.cast<Map<String, dynamic>>())
-        _parseFeature(f),
+      for (final f in features.cast<Map<String, dynamic>>()) _parseFeature(f),
     ];
     if (position == null) return [for (final r in results) r.suggestion];
 
-    // L'API trie surtout sur le texte : on enlève un peu de score aux
-    // adresses lointaines, sans que la distance écrase la pertinence
+    // L'API trie surtout sur le texte donc on enlève un peu de score aux
+    // adresses lointaines sans que la distance écrase la pertinence
     double rang(({AddressSuggestion suggestion, double score}) r) {
       final km = calculerDistanceKm(
         lat1: position.latitude,
@@ -210,22 +176,23 @@ class Page1ViewModel extends ChangeNotifier {
     );
   }
 
-
   /// "8 Boulevard du Port, 80000, Amiens" au lieu de
-  /// "8 Boulevard du Port 80000 Amiens".
+  /// "8 Boulevard du Port 80000 Amiens"
   String _formatLabel(Map<String, dynamic> properties) {
     final name = properties['name'] as String?;
     final postcode = properties['postcode'] as String?;
     final city = properties['city'] as String?;
-    // Un Set pour éviter "Amiens, 80000, Amiens" quand on cherche une ville.
-    final parts = <String?>{name, postcode, city}
-        .whereType<String>()
-        .where((p) => p.isNotEmpty);
+    // Un Set pour éviter "Amiens, 80000, Amiens" quand on cherche une ville
+    final parts = <String?>{
+      name,
+      postcode,
+      city,
+    }.whereType<String>().where((p) => p.isNotEmpty);
     if (parts.isEmpty) return properties['label'] as String? ?? '';
     return parts.join(', ');
   }
 
-  /// L'utilisateur choisit une adresse dans la liste.
+  /// L'utilisateur choisit une adresse dans la liste
   Future<void> selectSuggestion(AddressSuggestion s) {
     _suggestions = [];
     return selectLocation(
@@ -234,28 +201,33 @@ class Page1ViewModel extends ChangeNotifier {
     );
   }
 
-  /// Tri de la liste : les plus proches (false) ou les moins chères (true).
+  /// Au retour sur l'accueil la liste est vidée jusqu'à la prochaine recherche
+  void reinitialiserPosition() {
+    _requestId++;
+    _position = null;
+    _positionLabel = null;
+    _stations = [];
+    _isLoading = false;
+    _errorMessage = null;
+    _notify();
+  }
+
+  /// Trie la liste par distance ou par prix si triParPrix vaut true
   Future<void> setTriParPrix({required bool triParPrix}) async {
     if (_triParPrix == triParPrix) return;
     _triParPrix = triParPrix;
     await loadStations();
   }
 
-  /// Bouton de carburant (SP95, SP98, Gazole, E85, GPL).
+  /// Boutons de carburant de la page de liste
   Future<void> selectFuel(String bouton) async {
-    final carburant = _carburantDepuisBouton(bouton);
+    final carburant = TypeCarburant.depuisBouton(bouton);
     if (carburant == null) return;
     _carburant = carburant;
     await loadStations();
   }
 
-  /// On touche une pastille sur la carte : la carte du bas change.
-  void selectStation(Station station) {
-    _selected = station;
-    _notify();
-  }
-
-  /// Cherche les stations autour de la position, pour le carburant choisi.
+  /// Cherche les stations autour de la position pour le carburant choisi
   Future<void> loadStations() async {
     final position = _position;
     if (position == null) {
@@ -263,7 +235,7 @@ class Page1ViewModel extends ChangeNotifier {
       return;
     }
 
-    // Si on change vite de choix, seule la dernière réponse compte.
+    // Si on change vite de choix seule la dernière réponse compte
     final requestId = ++_requestId;
     _isLoading = true;
     _errorMessage = null;
@@ -276,23 +248,22 @@ class Page1ViewModel extends ChangeNotifier {
         carburant: _carburant,
         triParPrix: _triParPrix,
       );
-      // Peu de stations autour : on prend les plus proches, même loin.
+      // Peu de stations autour donc on prend les plus proches même loin
       if (result.length < stationsMinimum) {
         try {
           result = await _stationsLesPlusProches(position);
         } on Object {
-          // On garde les quelques stations déjà trouvées.
+          // On garde les quelques stations déjà trouvées
           if (result.isEmpty) rethrow;
         }
       }
       if (requestId != _requestId) return;
-      _applyResult(result);
+      _stations = result.where((s) => prixDe(s) != null).toList();
     } on Object {
-      // Object et pas Exception : une réponse mal formée lève une TypeError,
-      // sinon le chargement ne s'arrêterait jamais.
+      // Object et pas Exception car une réponse mal formée lève une
+      // TypeError et le chargement ne s'arrêterait jamais
       if (requestId != _requestId) return;
       _stations = [];
-      _selected = null;
       _errorMessage = 'Impossible de charger les stations.';
     }
 
@@ -300,7 +271,7 @@ class Page1ViewModel extends ChangeNotifier {
     _notify();
   }
 
-  /// Les [stationsMinimum] stations les plus proches, sans limite de distance.
+  /// Les [stationsMinimum] stations les plus proches sans limite de distance
   Future<List<Station>> _stationsLesPlusProches(Coordonnees position) async {
     final result = await _repository.getStationsProches(
       latitude: position.latitude,
@@ -312,21 +283,12 @@ class Page1ViewModel extends ChangeNotifier {
     );
     if (_triParPrix) {
       result.sort(
-        (a, b) => (prixDe(a) ?? double.infinity)
-            .compareTo(prixDe(b) ?? double.infinity),
+        (a, b) => (prixDe(a) ?? double.infinity).compareTo(
+          prixDe(b) ?? double.infinity,
+        ),
       );
     }
     return result;
-  }
-
-  void _applyResult(List<Station> result) {
-    _stations = result.where((s) => prixDe(s) != null).toList();
-
-    final prix = _stations.map(prixDe).whereType<double>();
-    _prixMin = prix.isEmpty ? 0 : prix.reduce(min);
-    _prixMax = prix.isEmpty ? 0 : prix.reduce(max);
-
-    _selected = null;
   }
 
   void _notify() {

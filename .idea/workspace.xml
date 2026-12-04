@@ -56,6 +56,19 @@
     <key name="CopyFile.RECENT_KEYS">
       <recent name="C:\Users\Etudiant\Documents\GitHub\bonplein\bonplein_flutter\lib\ui\page2\view_models" />
     </key>
+    <key name="MoveFile.RECENT_KEYS">
+      <recent name="C:\Users\Etudiant\Documents\GitHub\bonplein\bonplein_flutter\test" />
+      <recent name="C:\Users\Etudiant\Documents\GitHub\bonplein\bonplein_flutter\test\ui\page1" />
+      <recent name="C:\Users\Etudiant\Documents\GitHub\bonplein\bonplein_flutter\lib" />
+    </key>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-jdk-30f59d01ecdd-a203e0a19954-intellij.indexing.shared.core-IU-262.10968.63" />
+        <option value="bundled-js-predefined-d6986cc7102b-4abd2a77f808-JavaScript-IU-262.10968.63" />
+      </set>
+    </attachedChunks>
   </component>
   <component name="TaskManager">
     <task active="true" id="Default" summary="Default task">
@@ -66,5 +79,8 @@
       <updated>1791906163209</updated>
     </task>
     <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
   </component>
 </project>
