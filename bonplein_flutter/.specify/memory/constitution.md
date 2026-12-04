@@ -1,50 +1,78 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+Sync Impact Report
+Version: placeholder scaffold -> 1.0.0
+Modified principles: Core Principles -> Stack, Architecture, Nommage,
+Erreurs et données, Tests
+Added sections: Propre au projet, Workflow
+Removed sections: none
+Follow-up TODOs: ratification date remains unknown
+-->
+
+# Bonplein Constitution
+
+Cette constitution fixe les règles permanentes du projet. Elle s'applique à tout le code nouveau.
+Une dérogation est écrite, avec sa raison, dans le plan de la fonctionnalité concernée.
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### Stack
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+- Le code nouveau cible Dart 3.13 et Flutter 3.47.
+- Les dépendances sont déclarées dans `pubspec.yaml` et chacune a un rôle distinct.
+- Aucun secret, jeton, mot de passe ou clé privée n'est versionné.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### Architecture
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+- L'application suit une séparation MVVM entre l'interface, l'état de présentation et les données.
+- Les nouvelles intégrations de données externes passent par un repository.
+- Les modèles de données externes et les modèles métier restent distincts.
+- Une page possède un ViewModel lorsqu'elle porte un état ou une logique métier ; ses widgets
+  restent dédiés à l'affichage et aux interactions.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### Nommage
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+- Les noms du code, des fichiers et des répertoires sont en anglais ; les commentaires et la
+  documentation sont en français.
+- Les fichiers et répertoires utilisent `snake_case`, les variables, fonctions et propriétés
+  utilisent `camelCase`, et les classes utilisent `PascalCase`.
+- Un concept métier conserve le même nom anglais dans toutes les couches.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### Erreurs et données
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+- Les erreurs sont traitées explicitement ; aucun bloc de capture ne reste vide.
+- Le refus ou l'indisponibilité de la géolocalisation constitue un état normal sans message
+  d'erreur utilisateur.
+- Une donnée de géocodage mal formée conserve à la fois un état technique et une information
+  destinée à l'utilisateur.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### Tests
+
+- Chaque test vérifie un comportement précis et porte un nom formulé comme ce comportement.
+- Les règles métier des modèles, repositories et ViewModels disposent de tests unitaires.
+- La suite de tests est exécutée avec `flutter test`.
+
+## Propre au projet
+
+- Les nouveaux widgets prennent leurs couleurs, tailles de texte et espacements dans le design
+  system.
+- Le développement et les releases passent par une pull request.
+- La branche `dev` et la branche `main` ne reçoivent pas de push direct.
+- Une release requiert la validation d'une autre personne.
+
+## Workflow
+
+- Toute modification de cette constitution est faite par un commit dont le message explique
+  pourquoi.
+- Chaque pull request vérifie la conformité du code nouveau à cette constitution.
+- Les versions suivent le versionnage sémantique : une modification incompatible augmente la
+  version majeure, une nouvelle règle augmente la version mineure, et une clarification augmente
+  la version corrective.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+Cette constitution prévaut sur les pratiques contradictoires du projet. Toute dérogation est
+documentée dans le plan de la fonctionnalité concernée avec sa raison. Les amendements sont
+relus avec la pull request qui les introduit.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version** : 1.0.0 | **Ratifiée le** : TODO(RATIFICATION_DATE): date inconnue | **Dernier
+amendement** : 2026-11-20
