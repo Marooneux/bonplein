@@ -1,3 +1,4 @@
+import 'package:bonplein_flutter/domain/models/carburant.dart';
 import 'package:bonplein_flutter/domain/models/station_service.dart';
 
 class StationDetailsViewModel {
@@ -11,7 +12,7 @@ class StationDetailsViewModel {
   String get adresseComplete =>
       '${station.adresse}, ${station.codePostal} ${station.ville}';
 
-  List get carburants => station.carburants;
+  List<Carburant> get carburants => station.carburants;
 
   List<String> get services => station.services;
 }

@@ -1,0 +1,35 @@
+name: Flutter
+
+# Vérifie chaque PR vers dev / main : dev doit rester stable.
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev]
+
+concurrency:
+  group: flutter-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bonplein_flutter
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+          cache: true
+
+      - run: flutter pub get
+
+      # Les erreurs et warnings bloquent la PR ; les infos du lint restent
+      # affichées sans bloquer tant qu'elles ne sont pas toutes corrigées.
+      - run: flutter analyze --no-fatal-infos
+
+      - run: flutter test

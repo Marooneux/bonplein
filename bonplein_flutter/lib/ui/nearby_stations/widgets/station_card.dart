@@ -1,4 +1,5 @@
 import 'package:bonplein_flutter/ui/core/themes/app_spacing.dart';
+import 'package:bonplein_flutter/utils/format_utils.dart';
 import 'package:flutter/material.dart';
 
 class StationCard extends StatelessWidget {
@@ -13,13 +14,17 @@ class StationCard extends StatelessWidget {
   });
   final String ville;
   final String adresse;
-  final double prix;
-  final double distance;
-  final int temps;
+  // Null quand la station n'a pas ce prix ou que la position est inconnue
+  final double? prix;
+  final double? distance;
+  final int? temps;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final distance = this.distance;
+    final temps = this.temps;
+    final prix = this.prix;
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final secondaire = textTheme.bodyMedium?.copyWith(
@@ -53,11 +58,13 @@ class StationCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: secondaire,
                     ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      '${distance.toStringAsFixed(1).replaceAll('.', ',')} km · $temps min',
-                      style: meta,
-                    ),
+                    if (distance != null && temps != null) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        '${formaterNombre(distance, 1)} km · $temps min',
+                        style: meta,
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -66,7 +73,7 @@ class StationCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    prix.toStringAsFixed(3).replaceAll('.', ','),
+                    prix == null ? '–' : formaterNombre(prix, 3),
                     style: textTheme.titleLarge?.copyWith(
                       color: scheme.primary,
                       fontFeatures: const [FontFeature.tabularFigures()],

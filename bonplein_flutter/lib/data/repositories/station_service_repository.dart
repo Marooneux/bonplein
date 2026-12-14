@@ -59,7 +59,7 @@ class StationServiceRepository {
       offset: offset,
     );
 
-    return reponse.results.map(_mapperVersStation).toList();
+    return _mapperStations(reponse.results);
   }
 
   /// Prix médian de chaque carburant en France calculé par l'API
@@ -73,14 +73,14 @@ class StationServiceRepository {
     );
     if (reponse.results.isEmpty) return {};
     // L'API renvoie les médianes dans les champs de prix
-    final medianes = _mapperVersStation(reponse.results.first);
-    return {for (final c in medianes.carburants) c.type: c.prix};
+    final medianes = _carburantsDe(reponse.results.first);
+    return {for (final c in medianes) c.type: c.prix};
   }
 
   /// Les 10 000 stations de France en une seule requête
   Future<List<Station>> getToutesLesStations() async {
     final reponse = await _api.exportRecords(select: _champsStation);
-    return reponse.map(_mapperVersStation).toList();
+    return _mapperStations(reponse);
   }
 
   /// Les [limit] stations les plus proches du centre de la zone pour
@@ -106,131 +106,61 @@ class StationServiceRepository {
       limit: limit,
     );
 
-    return reponse.results.map(_mapperVersStation).toList();
-  }
-
-  /// Stations d'un département comme "31", "75" ou "13"
-  Future<List<Station>> getStationsParDepartement({
-    required String codeDepartement,
-    TypeCarburant? carburant,
-    int limit = 20,
-    int offset = 0,
-  }) async {
-    final conditions = <String>['code_departement = "$codeDepartement"'];
-
-    if (carburant != null) {
-      conditions.add('${carburant.champApi} is not null');
-    }
-
-    final reponse = await _api.getRecords(
-      where: conditions.join(' and '),
-      orderBy: carburant != null ? '${carburant.champApi} asc' : null,
-      limit: limit,
-      offset: offset,
-    );
-
-    return reponse.results.map(_mapperVersStation).toList();
-  }
-
-  /// Stations d'une ville
-  Future<List<Station>> getStationsParVille({
-    required String ville,
-    TypeCarburant? carburant,
-    int limit = 20,
-    int offset = 0,
-  }) async {
-    final conditions = <String>['search(ville, "$ville")'];
-
-    if (carburant != null) {
-      conditions.add('${carburant.champApi} is not null');
-    }
-
-    final reponse = await _api.getRecords(
-      where: conditions.join(' and '),
-      orderBy: carburant != null ? '${carburant.champApi} asc' : null,
-      limit: limit,
-      offset: offset,
-    );
-
-    return reponse.results.map(_mapperVersStation).toList();
+    return _mapperStations(reponse.results);
   }
 
   /// Convertit le modèle de l'API [StationService] vers le modèle domaine
-  /// [Station]
-  Station _mapperVersStation(StationService dto) {
-    final carburants = <Carburant>[];
+  /// [Station], ou null s'il manque l'identifiant ou une position valide :
+  /// une telle station ne pourrait ni s'afficher ni s'ouvrir.
+  Station? _mapperVersStation(StationService dto) {
+    final id = dto.id;
+    final latitude = dto.geom?.lat ?? _parserCoordonnee(dto.latitude);
+    final longitude = dto.geom?.lon ?? _parserCoordonnee(dto.longitude);
+    if (id == null || latitude == null || longitude == null) return null;
 
-    if (dto.gazolePrix != null) {
-      carburants.add(
-        Carburant(
-          type: TypeCarburant.gazole,
-          prix: dto.gazolePrix!,
-          maj: dto.gazoleMaj,
-        ),
-      );
-    }
-    if (dto.sp95Prix != null) {
-      carburants.add(
-        Carburant(
-          type: TypeCarburant.sp95,
-          prix: dto.sp95Prix!,
-          maj: dto.sp95Maj,
-        ),
-      );
-    }
-    if (dto.sp98Prix != null) {
-      carburants.add(
-        Carburant(
-          type: TypeCarburant.sp98,
-          prix: dto.sp98Prix!,
-          maj: dto.sp98Maj,
-        ),
-      );
-    }
-    if (dto.e10Prix != null) {
-      carburants.add(
-        Carburant(type: TypeCarburant.e10, prix: dto.e10Prix!, maj: dto.e10Maj),
-      );
-    }
-    if (dto.e85Prix != null) {
-      carburants.add(
-        Carburant(type: TypeCarburant.e85, prix: dto.e85Prix!, maj: dto.e85Maj),
-      );
-    }
-    if (dto.gplcPrix != null) {
-      carburants.add(
-        Carburant(
-          type: TypeCarburant.gplc,
-          prix: dto.gplcPrix!,
-          maj: dto.gplcMaj,
-        ),
-      );
-    }
-
-    final nom = (dto.adresse != null && dto.adresse!.trim().isNotEmpty)
-        ? dto.adresse!.trim()
-        : (dto.ville ?? 'Station-service');
+    final adresse = dto.adresse?.trim() ?? '';
+    final nom = adresse.isNotEmpty ? adresse : (dto.ville ?? 'Station-service');
 
     return Station(
-      id: dto.id ?? 0,
+      id: id,
       nom: nom,
       adresse: dto.adresse ?? '',
       ville: dto.ville ?? '',
       codePostal: dto.cp ?? '',
-      latitude: dto.geom?.lat ?? _parserCoordonnee(dto.latitude),
-      longitude: dto.geom?.lon ?? _parserCoordonnee(dto.longitude),
+      latitude: latitude,
+      longitude: longitude,
       surAutoroute: dto.pop == 'A',
-      carburants: carburants,
+      carburants: _carburantsDe(dto),
       services: dto.servicesService ?? const [],
     );
   }
 
+  /// Stations valides d'une réponse, sans celles que l'on ne peut pas afficher
+  List<Station> _mapperStations(Iterable<StationService> dtos) =>
+      dtos.map(_mapperVersStation).nonNulls.toList();
+
+  /// Carburants proposés, c'est-à-dire ceux qui ont un prix
+  List<Carburant> _carburantsDe(StationService dto) {
+    final prix = [
+      (TypeCarburant.gazole, dto.gazolePrix, dto.gazoleMaj),
+      (TypeCarburant.sp95, dto.sp95Prix, dto.sp95Maj),
+      (TypeCarburant.sp98, dto.sp98Prix, dto.sp98Maj),
+      (TypeCarburant.e10, dto.e10Prix, dto.e10Maj),
+      (TypeCarburant.e85, dto.e85Prix, dto.e85Maj),
+      (TypeCarburant.gplc, dto.gplcPrix, dto.gplcMaj),
+    ];
+    return [
+      for (final (type, valeur, maj) in prix)
+        if (valeur != null) Carburant(type: type, prix: valeur, maj: maj),
+    ];
+  }
+
   /// Convertit les coordonnées de secours écrites en entier comme "4818300"
-  /// qui donne 48.183
-  double _parserCoordonnee(String? valeur) {
-    if (valeur == null || valeur.isEmpty) return 0;
+  /// qui donne 48.183. Null si la valeur est absente ou illisible.
+  double? _parserCoordonnee(String? valeur) {
+    if (valeur == null || valeur.isEmpty) return null;
     final parsed = double.tryParse(valeur);
-    if (parsed == null) return 0;
+    if (parsed == null) return null;
 
     if (parsed.abs() > 180) {
       return parsed / 100000.0;
