@@ -30,7 +30,7 @@ void main() {
 
   group('stations affichées', () {
     test('seulement celles de la zone qui ont le carburant choisi', () async {
-      await viewModel.selectFiltre('SP95');
+      await viewModel.selectFiltre(TypeCarburant.sp95);
 
       expect(viewModel.stations, [dansZone]);
     });
@@ -42,8 +42,8 @@ void main() {
     });
 
     test('toutes les stations sont téléchargées une seule fois', () async {
-      await viewModel.selectFiltre('SP95');
-      await viewModel.selectFiltre('Gazole');
+      await viewModel.selectFiltre(TypeCarburant.sp95);
+      await viewModel.selectFiltre(TypeCarburant.gazole);
       await viewModel.selectFiltre(null);
 
       expect(repository.appelsToutes, 1);
@@ -52,7 +52,7 @@ void main() {
 
   group('couleurs', () {
     test("selon l'écart de 2 % à la médiane nationale", () async {
-      await viewModel.selectFiltre('SP95');
+      await viewModel.selectFiltre(TypeCarburant.sp95);
       await _attendre();
 
       PriceLevel? niveau(double prix) =>
@@ -74,14 +74,14 @@ void main() {
 
     test('pas de couleur sans médiane', () async {
       repository.medianes = {};
-      await viewModel.selectFiltre('SP95');
+      await viewModel.selectFiltre(TypeCarburant.sp95);
       await _attendre();
 
       expect(viewModel.niveauPrix(dansZone), isNull);
     });
 
     test('une bulle prend la couleur de sa station la moins chère', () async {
-      await viewModel.selectFiltre('SP95');
+      await viewModel.selectFiltre(TypeCarburant.sp95);
       await _attendre();
 
       final groupe = [
@@ -94,9 +94,9 @@ void main() {
     });
 
     test('les médianes sont demandées une seule fois par jour', () async {
-      await viewModel.selectFiltre('SP95');
+      await viewModel.selectFiltre(TypeCarburant.sp95);
       await _attendre();
-      await viewModel.selectFiltre('Gazole');
+      await viewModel.selectFiltre(TypeCarburant.gazole);
       await viewModel.reinitialiser();
       await _attendre();
 
@@ -106,21 +106,21 @@ void main() {
 
   group('fiche', () {
     test('reste ouverte si la station est encore dans la zone', () async {
-      await viewModel.selectFiltre('SP95');
+      await viewModel.selectFiltre(TypeCarburant.sp95);
       viewModel.selectStation(dansZone);
 
-      await viewModel.selectFiltre('SP95');
+      await viewModel.selectFiltre(TypeCarburant.sp95);
 
       expect(viewModel.selectedStation, dansZone);
     });
 
     test('se ferme si la station sort de la zone', () async {
-      await viewModel.selectFiltre('SP95');
+      await viewModel.selectFiltre(TypeCarburant.sp95);
       viewModel
         ..selectStation(dansZone)
         ..zoneChangee((sud: 48.8, ouest: 2.3, nord: 48.9, est: 2.4));
 
-      await viewModel.selectFiltre('SP95');
+      await viewModel.selectFiltre(TypeCarburant.sp95);
 
       expect(viewModel.selectedStation, isNull);
     });

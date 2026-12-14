@@ -109,9 +109,9 @@ class MapViewModel extends ChangeNotifier {
     return moinsChere == null ? null : niveauPrix(moinsChere);
   }
 
-  /// Boutons de carburant avec null pour Tous
-  Future<void> selectFiltre(String? bouton) {
-    _filtre = bouton == null ? null : TypeCarburant.depuisBouton(bouton);
+  /// Carburant affiché sur la carte, null pour Tous
+  Future<void> selectFiltre(TypeCarburant? carburant) {
+    _filtre = carburant;
     return _charger();
   }
 

@@ -1,4 +1,4 @@
-import 'package:bonplein_flutter/data/repositories/http_auth_repository.dart';
+import 'package:bonplein_flutter/data/repositories/auth_repository.dart';
 import 'package:bonplein_flutter/ui/core/themes/app_spacing.dart';
 import 'package:bonplein_flutter/ui/profile/view_models/profile_view_model.dart';
 import 'package:bonplein_flutter/ui/profile/widgets/auth_form.dart';
@@ -6,7 +6,9 @@ import 'package:bonplein_flutter/ui/profile/widgets/profile_dashboard.dart';
 import 'package:flutter/material.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({required this.authRepository, super.key});
+
+  final AuthRepository authRepository;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -14,8 +16,9 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   // Le ViewModel gère l'état (connecté ou non, chargement, erreur).
-  // Il utilise HttpAuthRepository, donc la vraie base de données.
-  final _viewModel = ProfileViewModel(authRepository: HttpAuthRepository());
+  late final _viewModel = ProfileViewModel(
+    authRepository: widget.authRepository,
+  );
 
   // Libère le ViewModel quand la page est détruite
   @override

@@ -1,35 +1,35 @@
 import 'dart:async';
-import 'dart:math' show ln10, log;
 
 import 'package:bonplein_flutter/data/repositories/station_service_repository.dart';
+import 'package:bonplein_flutter/data/services/geocoding_service.dart';
+import 'package:bonplein_flutter/data/services/location_service.dart';
+import 'package:bonplein_flutter/domain/models/address_suggestion.dart';
 import 'package:bonplein_flutter/domain/models/coordonnees.dart';
+import 'package:bonplein_flutter/domain/models/location_problem.dart';
 import 'package:bonplein_flutter/domain/models/station_service.dart';
 import 'package:bonplein_flutter/domain/models/type_carburant.dart';
 import 'package:bonplein_flutter/utils/math_utils.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:geolocator/geolocator.dart';
 
-typedef AddressSuggestion = ({String label, double latitude, double longitude});
-
-/// Raison pour laquelle la position GPS n'a pas pu être lue
-enum LocationProblem { servicesDisabled, denied, deniedForever, unavailable }
+export 'package:bonplein_flutter/domain/models/address_suggestion.dart';
+export 'package:bonplein_flutter/domain/models/location_problem.dart';
 
 /// Recherche d'adresse et liste des stations autour de l'adresse choisie
 class SearchViewModel extends ChangeNotifier {
-  SearchViewModel({required StationServiceRepository repository})
-    : _repository = repository;
+  SearchViewModel({
+    required StationServiceRepository repository,
+    required GeocodingService geocoding,
+    required LocationService location,
+  }) : _repository = repository,
+       _geocoding = geocoding,
+       _location = location;
 
   /// Nombre de stations affichées au minimum même si elles sont loin
   static const stationsMinimum = 5;
 
   final StationServiceRepository _repository;
-  final Dio _dio = Dio(
-    BaseOptions(
-      connectTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 10),
-    ),
-  );
+  final GeocodingService _geocoding;
+  final LocationService _location;
 
   Coordonnees? _position;
   String? _positionLabel;
@@ -119,40 +119,19 @@ class SearchViewModel extends ChangeNotifier {
 
   /// Ouvre les réglages du téléphone pour corriger le problème de GPS (#230)
   Future<void> openLocationSettings() async {
-    if (_locationProblem == LocationProblem.servicesDisabled) {
-      await Geolocator.openLocationSettings();
-    } else {
-      await Geolocator.openAppSettings();
-    }
+    final probleme = _locationProblem;
+    if (probleme != null) await _location.ouvrirReglages(probleme);
   }
 
   /// Lit la position GPS, ou renvoie null en notant la raison
   Future<Coordonnees?> _readGps() async {
-    _locationProblem = null;
-    try {
-      if (!await Geolocator.isLocationServiceEnabled()) {
-        _locationProblem = LocationProblem.servicesDisabled;
+    switch (await _location.positionActuelle()) {
+      case LocationFound(:final position):
+        _locationProblem = null;
+        return position;
+      case LocationUnavailable(:final problem):
+        _locationProblem = problem;
         return null;
-      }
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.denied) {
-        _locationProblem = LocationProblem.denied;
-        return null;
-      }
-      if (permission == LocationPermission.deniedForever) {
-        _locationProblem = LocationProblem.deniedForever;
-        return null;
-      }
-      final p = await Geolocator.getCurrentPosition().timeout(
-        const Duration(seconds: 15),
-      );
-      return (latitude: p.latitude, longitude: p.longitude);
-    } on Exception {
-      _locationProblem = LocationProblem.unavailable;
-      return null;
     }
   }
 
@@ -170,7 +149,10 @@ class SearchViewModel extends ChangeNotifier {
     _debounce = Timer(const Duration(milliseconds: 400), () async {
       final requestId = ++_addressRequestId;
       try {
-        final result = await _fetchAddresses(query);
+        final result = await _geocoding.rechercher(
+          query,
+          autour: _userPosition,
+        );
         if (requestId != _addressRequestId) return;
         _suggestions = result;
       } on Exception {
@@ -179,74 +161,6 @@ class SearchViewModel extends ChangeNotifier {
       }
       _notify();
     });
-  }
-
-  Future<List<AddressSuggestion>> _fetchAddresses(String query) async {
-    final position = _userPosition;
-    final response = await _dio.get<Map<String, dynamic>>(
-      'https://data.geopf.fr/geocodage/search',
-      queryParameters: {
-        'q': query,
-        // On en demande plus pour pouvoir retrier selon la distance
-        'limit': position == null ? 5 : 20,
-        if (position != null) ...{
-          'lat': position.latitude,
-          'lon': position.longitude,
-        },
-      },
-    );
-    final features = (response.data?['features'] as List<dynamic>?) ?? [];
-    final results = [
-      for (final f in features.cast<Map<String, dynamic>>()) _parseFeature(f),
-    ];
-    if (position == null) return [for (final r in results) r.suggestion];
-
-    // L'API trie surtout sur le texte donc on enlève un peu de score aux
-    // adresses lointaines sans que la distance écrase la pertinence
-    double rang(({AddressSuggestion suggestion, double score}) r) {
-      final km = calculerDistanceKm(
-        lat1: position.latitude,
-        lon1: position.longitude,
-        lat2: r.suggestion.latitude,
-        lon2: r.suggestion.longitude,
-      );
-      return r.score - 0.05 * log(1 + km) / ln10;
-    }
-
-    results.sort((a, b) => rang(b).compareTo(rang(a)));
-    return [for (final r in results.take(5)) r.suggestion];
-  }
-
-  ({AddressSuggestion suggestion, double score}) _parseFeature(
-    Map<String, dynamic> f,
-  ) {
-    final properties = f['properties'] as Map<String, dynamic>;
-    final geometry = f['geometry'] as Map<String, dynamic>;
-    final coordinates = geometry['coordinates'] as List<dynamic>;
-    return (
-      suggestion: (
-        label: _formatLabel(properties),
-        longitude: (coordinates[0] as num).toDouble(),
-        latitude: (coordinates[1] as num).toDouble(),
-      ),
-      score: (properties['score'] as num?)?.toDouble() ?? 0,
-    );
-  }
-
-  /// "8 Boulevard du Port, 80000, Amiens" au lieu de
-  /// "8 Boulevard du Port 80000 Amiens"
-  String _formatLabel(Map<String, dynamic> properties) {
-    final name = properties['name'] as String?;
-    final postcode = properties['postcode'] as String?;
-    final city = properties['city'] as String?;
-    // Un Set pour éviter "Amiens, 80000, Amiens" quand on cherche une ville
-    final parts = <String?>{
-      name,
-      postcode,
-      city,
-    }.whereType<String>().where((p) => p.isNotEmpty);
-    if (parts.isEmpty) return properties['label'] as String? ?? '';
-    return parts.join(', ');
   }
 
   /// L'utilisateur choisit une adresse dans la liste
@@ -277,9 +191,7 @@ class SearchViewModel extends ChangeNotifier {
   }
 
   /// Boutons de carburant de la page de liste
-  Future<void> selectFuel(String bouton) async {
-    final carburant = TypeCarburant.depuisBouton(bouton);
-    if (carburant == null) return;
+  Future<void> selectFuel(TypeCarburant carburant) async {
     _carburant = carburant;
     await loadStations();
   }

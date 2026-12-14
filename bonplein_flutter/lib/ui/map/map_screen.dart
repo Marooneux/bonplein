@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:bonplein_flutter/data/repositories/station_service_repository.dart';
+import 'package:bonplein_flutter/data/services/geocoding_service.dart';
+import 'package:bonplein_flutter/data/services/location_service.dart';
 import 'package:bonplein_flutter/ui/map/view_models/map_view_model.dart';
 import 'package:bonplein_flutter/ui/map/view_models/search_view_model.dart';
 import 'package:bonplein_flutter/ui/map/widgets/station_map.dart';
@@ -10,16 +12,30 @@ import 'package:bonplein_flutter/ui/core/widgets/fuel_filter.dart';
 import 'package:flutter/material.dart';
 
 class MapScreen extends StatefulWidget {
-  const MapScreen({super.key});
+  const MapScreen({
+    required this.stationRepository,
+    required this.geocoding,
+    required this.location,
+    super.key,
+  });
+
+  final StationServiceRepository stationRepository;
+  final GeocodingService geocoding;
+  final LocationService location;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
 }
 
 class _MapScreenState extends State<MapScreen> {
-  final _repository = StationServiceRepository();
-  late final _searchViewModel = SearchViewModel(repository: _repository);
-  late final _mapViewModel = MapViewModel(repository: _repository);
+  late final _searchViewModel = SearchViewModel(
+    repository: widget.stationRepository,
+    geocoding: widget.geocoding,
+    location: widget.location,
+  );
+  late final _mapViewModel = MapViewModel(
+    repository: widget.stationRepository,
+  );
 
   @override
   void initState() {
@@ -51,11 +67,12 @@ class _MapScreenState extends State<MapScreen> {
             onRetour: () => unawaited(_mapViewModel.reinitialiser()),
           ),
           FuelFilter(
-            onFuelSelected: (bouton) {
-              unawaited(_mapViewModel.selectFiltre(bouton));
+            onFuelSelected: (carburant) {
+              unawaited(_mapViewModel.selectFiltre(carburant));
               // La liste s'ouvrira avec le carburant choisi sur la carte
-              if (bouton != null)
-                unawaited(_searchViewModel.selectFuel(bouton));
+              if (carburant != null) {
+                unawaited(_searchViewModel.selectFuel(carburant));
+              }
             },
           ),
           const SizedBox(height: AppSpacing.xs),

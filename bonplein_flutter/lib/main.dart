@@ -1,13 +1,17 @@
+import 'package:bonplein_flutter/config/dependencies.dart';
 import 'package:bonplein_flutter/routing/router.dart';
 import 'package:bonplein_flutter/ui/core/themes/app_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 void main() {
-  runApp(const BonPleinApp());
+  runApp(BonPleinApp(router: buildRouter(AppDependencies())));
 }
 
 class BonPleinApp extends StatelessWidget {
-  const BonPleinApp({super.key});
+  const BonPleinApp({required this.router, super.key});
+
+  final GoRouter router;
 
   @override
   Widget build(BuildContext context) {
