@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bonplein_flutter/ui/map/view_models/search_view_model.dart';
+import 'package:bonplein_flutter/ui/map/widgets/location_problem_snack_bar.dart';
 import 'package:bonplein_flutter/ui/nearby_stations/nearby_stations_screen.dart';
 import 'package:flutter/material.dart';
 
@@ -46,38 +47,8 @@ class _AddressSearchBarState extends State<AddressSearchBar> {
       _controller.text = 'Ma position';
       await _ouvrirListe();
     } else {
-      _afficherProblemeGps();
+      showLocationProblem(context, widget.viewModel);
     }
-  }
-
-  /// Explique pourquoi le GPS est inaccessible et propose les réglages (#230)
-  void _afficherProblemeGps() {
-    final probleme = widget.viewModel.locationProblem;
-    final message = switch (probleme) {
-      LocationProblem.servicesDisabled =>
-        'Activez la localisation pour voir les stations autour de vous.',
-      LocationProblem.denied || LocationProblem.deniedForever =>
-        'Autorisez BonPlein à accéder à votre position dans les réglages.',
-      LocationProblem.unavailable ||
-      null => 'Position introuvable pour le moment, réessayez.',
-    };
-    final reglages =
-        probleme != null && probleme != LocationProblem.unavailable;
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          action: reglages
-              ? SnackBarAction(
-                  label: 'Réglages',
-                  onPressed: () =>
-                      unawaited(widget.viewModel.openLocationSettings()),
-                )
-              : null,
-        ),
-      );
   }
 
   /// Ouvre la liste des stations et remet la recherche à zéro au retour
