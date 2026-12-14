@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:bonplein_flutter/domain/models/type_carburant.dart';
 import 'package:bonplein_flutter/ui/core/themes/app_spacing.dart';
 import 'package:bonplein_flutter/ui/core/widgets/fuel_filter.dart';
 import 'package:bonplein_flutter/ui/map/view_models/search_view_model.dart';
@@ -26,11 +25,13 @@ class NearbyStationsScreen extends StatelessWidget {
             children: [
               const SizedBox(height: AppSpacing.xs),
               FuelFilter(
-                carburantInitial: _boutonDe(viewModel.carburant),
+                carburantInitial: viewModel.carburant,
                 // Une carte n'affiche qu'un prix : il faut un carburant précis.
                 afficherTous: false,
-                onFuelSelected: (bouton) {
-                  if (bouton != null) unawaited(viewModel.selectFuel(bouton));
+                onFuelSelected: (carburant) {
+                  if (carburant != null) {
+                    unawaited(viewModel.selectFuel(carburant));
+                  }
                 },
               ),
               const SizedBox(height: AppSpacing.xs),
@@ -49,15 +50,6 @@ class NearbyStationsScreen extends StatelessWidget {
         );
       },
     );
-  }
-
-  /// Libellé du bouton de [FuelFilter] pour ce carburant.
-  static String _boutonDe(TypeCarburant carburant) {
-    return switch (carburant) {
-      TypeCarburant.e10 => 'SP95-E10',
-      TypeCarburant.gplc => 'GPL-c',
-      _ => carburant.nom,
-    };
   }
 
   Widget _buildBody() {

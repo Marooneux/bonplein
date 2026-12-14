@@ -1,3 +1,5 @@
+import 'package:bonplein_flutter/data/services/geocoding_service.dart';
+import 'package:bonplein_flutter/data/services/location_service.dart';
 import 'package:bonplein_flutter/domain/models/type_carburant.dart';
 import 'package:bonplein_flutter/ui/map/view_models/search_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,7 +23,11 @@ void main() {
 
   setUp(() {
     repository = FakeStationRepository(stations: [avecSp95, sansSp95]);
-    viewModel = SearchViewModel(repository: repository);
+    viewModel = SearchViewModel(
+      repository: repository,
+      geocoding: GeocodingService(),
+      location: LocationService(),
+    );
   });
 
   tearDown(() => viewModel.dispose());
@@ -129,16 +135,10 @@ void main() {
 
   group('carburant', () {
     test('choisi sans adresse il est gardé sans rien charger', () async {
-      await viewModel.selectFuel('GPL-c');
+      await viewModel.selectFuel(TypeCarburant.gplc);
 
       expect(viewModel.carburant, TypeCarburant.gplc);
       expect(repository.appelsProches, 0);
-    });
-
-    test('un bouton inconnu ne change rien', () async {
-      await viewModel.selectFuel('Kérosène');
-
-      expect(viewModel.carburant, TypeCarburant.sp95);
     });
   });
 }

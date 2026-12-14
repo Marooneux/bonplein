@@ -1,3 +1,5 @@
+import 'package:bonplein_flutter/data/services/geocoding_service.dart';
+import 'package:bonplein_flutter/data/services/location_service.dart';
 import 'package:bonplein_flutter/ui/map/view_models/search_view_model.dart';
 import 'package:bonplein_flutter/ui/map/widgets/address_search_bar.dart';
 import 'package:bonplein_flutter/ui/nearby_stations/nearby_stations_screen.dart';
@@ -11,7 +13,13 @@ import '../../../helpers/fake_station_repository.dart';
 void main() {
   late SearchViewModel viewModel;
 
-  setUp(() => viewModel = SearchViewModel(repository: FakeStationRepository()));
+  setUp(
+    () => viewModel = SearchViewModel(
+      repository: FakeStationRepository(),
+      geocoding: GeocodingService(),
+      location: LocationService(),
+    ),
+  );
   tearDown(() => viewModel.dispose());
 
   Future<void> afficher(WidgetTester tester) => tester.pumpWidget(

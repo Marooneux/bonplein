@@ -1,3 +1,5 @@
+import 'package:bonplein_flutter/data/services/geocoding_service.dart';
+import 'package:bonplein_flutter/data/services/location_service.dart';
 import 'package:bonplein_flutter/domain/models/type_carburant.dart';
 import 'package:bonplein_flutter/ui/map/view_models/search_view_model.dart';
 import 'package:bonplein_flutter/ui/nearby_stations/widgets/station_list.dart';
@@ -10,7 +12,11 @@ void main() {
   testWidgets(
     "affiche une station sans prix ni position connue sans planter",
     (tester) async {
-      final viewModel = SearchViewModel(repository: FakeStationRepository());
+      final viewModel = SearchViewModel(
+        repository: FakeStationRepository(),
+        geocoding: GeocodingService(),
+        location: LocationService(),
+      );
       // Pas de position choisie et pas de prix pour le carburant sélectionné
       final sansPrix = station(id: 1, prix: {TypeCarburant.e85: 1.0});
 

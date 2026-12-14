@@ -1,33 +1,49 @@
+import 'package:bonplein_flutter/domain/models/type_carburant.dart';
 import 'package:flutter/material.dart';
 
-class FuelFilter extends StatefulWidget {
-  final ValueChanged<String?>? onFuelSelected;
-  final String carburantInitial;
-  final bool afficherTous;
+/// Texte du bouton de chaque carburant
+extension LibelleCarburant on TypeCarburant {
+  String get libelle => switch (this) {
+    TypeCarburant.sp95 => 'SP95',
+    TypeCarburant.e10 => 'SP95-E10',
+    TypeCarburant.sp98 => 'SP98',
+    TypeCarburant.gazole => 'Gazole',
+    TypeCarburant.e85 => 'E85',
+    TypeCarburant.gplc => 'GPL-c',
+  };
+}
 
+/// Boutons de choix du carburant, avec « Tous » (null) si [afficherTous]
+class FuelFilter extends StatefulWidget {
   const FuelFilter({
-    super.key,
     this.onFuelSelected,
-    this.carburantInitial = 'Tous',
+    this.carburantInitial,
     this.afficherTous = true,
+    super.key,
   });
+
+  /// Appelée avec le carburant choisi, ou null pour « Tous »
+  final ValueChanged<TypeCarburant?>? onFuelSelected;
+  final TypeCarburant? carburantInitial;
+  final bool afficherTous;
 
   @override
   State<FuelFilter> createState() => _FuelFilterState();
 }
 
 class _FuelFilterState extends State<FuelFilter> {
-  late final List<String> carburants = [
-    if (widget.afficherTous) 'Tous',
-    'SP95',
-    'SP95-E10',
-    'SP98',
-    'Gazole',
-    'E85',
-    'GPL-c',
+  /// Dans l'ordre des boutons ; null = « Tous »
+  late final List<TypeCarburant?> carburants = [
+    if (widget.afficherTous) null,
+    TypeCarburant.sp95,
+    TypeCarburant.e10,
+    TypeCarburant.sp98,
+    TypeCarburant.gazole,
+    TypeCarburant.e85,
+    TypeCarburant.gplc,
   ];
 
-  late String carburantSelectionne = widget.carburantInitial;
+  late TypeCarburant? carburantSelectionne = widget.carburantInitial;
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +68,7 @@ class _FuelFilterState extends State<FuelFilter> {
           final carburant = carburants[index];
 
           return ChoiceChip(
-            label: Text(carburant),
+            label: Text(carburant?.libelle ?? 'Tous'),
             selected: carburant == carburantSelectionne,
             showCheckmark: false,
             onSelected: (_) {
@@ -60,9 +76,7 @@ class _FuelFilterState extends State<FuelFilter> {
                 carburantSelectionne = carburant;
               });
 
-              widget.onFuelSelected?.call(
-                carburant == 'Tous' ? null : carburant,
-              );
+              widget.onFuelSelected?.call(carburant);
             },
           );
         },
