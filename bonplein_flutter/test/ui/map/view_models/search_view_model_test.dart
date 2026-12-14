@@ -51,6 +51,60 @@ void main() {
       expect(fake.requestPermissionCalls, 1);
       expect(fake.getCurrentPositionCalls, 0);
       expect(position, isNull);
+      expect(viewModel.locationProblem, LocationProblem.denied);
+    });
+  });
+
+  group('ma position (#229, #230)', () {
+    test('acceptée la liste est chargée autour de la position GPS', () async {
+      GeolocatorPlatform.instance = FakeGeolocatorPlatform(
+        permissionAfterRequest: LocationPermission.whileInUse,
+      );
+
+      final trouvee = await viewModel.useCurrentLocation();
+      await pumpEventQueue();
+
+      expect(trouvee, isTrue);
+      expect(viewModel.isLocating, isFalse);
+      expect(viewModel.positionLabel, 'Ma position');
+      expect(viewModel.position, (latitude: 43.6, longitude: 1.44));
+      expect(viewModel.stations, [avecSp95]);
+      expect(viewModel.locationProblem, isNull);
+    });
+
+    test('localisation coupée : rien ne charge et les réglages de '
+        'localisation sont proposés', () async {
+      final fake = FakeGeolocatorPlatform(
+        permissionAfterRequest: LocationPermission.whileInUse,
+        serviceEnabled: false,
+      );
+      GeolocatorPlatform.instance = fake;
+
+      final trouvee = await viewModel.useCurrentLocation();
+      await viewModel.openLocationSettings();
+
+      expect(trouvee, isFalse);
+      expect(viewModel.locationProblem, LocationProblem.servicesDisabled);
+      expect(viewModel.position, isNull);
+      expect(repository.appelsProches, 0);
+      expect(fake.openLocationSettingsCalls, 1);
+      expect(fake.openAppSettingsCalls, 0);
+    });
+
+    test('refus définitif : ce sont les réglages de l\'app qui '
+        "s'ouvrent", () async {
+      final fake = FakeGeolocatorPlatform(
+        permissionAfterRequest: LocationPermission.deniedForever,
+      );
+      GeolocatorPlatform.instance = fake;
+
+      final trouvee = await viewModel.useCurrentLocation();
+      await viewModel.openLocationSettings();
+
+      expect(trouvee, isFalse);
+      expect(viewModel.locationProblem, LocationProblem.deniedForever);
+      expect(fake.openAppSettingsCalls, 1);
+      expect(fake.openLocationSettingsCalls, 0);
     });
   });
 

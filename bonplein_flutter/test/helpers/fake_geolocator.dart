@@ -5,13 +5,21 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 /// d'autorisation et compte les appels
 class FakeGeolocatorPlatform extends GeolocatorPlatform
     with MockPlatformInterfaceMixin {
-  FakeGeolocatorPlatform({required this.permissionAfterRequest});
+  FakeGeolocatorPlatform({
+    required this.permissionAfterRequest,
+    this.serviceEnabled = true,
+  });
 
   final LocationPermission permissionAfterRequest;
+
+  /// false simule la localisation coupée dans les réglages du téléphone
+  final bool serviceEnabled;
   LocationPermission _permission = LocationPermission.denied;
 
   int requestPermissionCalls = 0;
   int getCurrentPositionCalls = 0;
+  int openAppSettingsCalls = 0;
+  int openLocationSettingsCalls = 0;
 
   static final Position fakePosition = Position(
     latitude: 43.6,
@@ -37,7 +45,7 @@ class FakeGeolocatorPlatform extends GeolocatorPlatform
   }
 
   @override
-  Future<bool> isLocationServiceEnabled() async => true;
+  Future<bool> isLocationServiceEnabled() async => serviceEnabled;
 
   @override
   Future<Position?> getLastKnownPosition({
@@ -58,4 +66,16 @@ class FakeGeolocatorPlatform extends GeolocatorPlatform
 
   @override
   Stream<ServiceStatus> getServiceStatusStream() => const Stream.empty();
+
+  @override
+  Future<bool> openAppSettings() async {
+    openAppSettingsCalls++;
+    return true;
+  }
+
+  @override
+  Future<bool> openLocationSettings() async {
+    openLocationSettingsCalls++;
+    return true;
+  }
 }

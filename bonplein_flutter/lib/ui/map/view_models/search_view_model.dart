@@ -12,6 +12,9 @@ import 'package:geolocator/geolocator.dart';
 
 typedef AddressSuggestion = ({String label, double latitude, double longitude});
 
+/// Raison pour laquelle la position GPS n'a pas pu être lue
+enum LocationProblem { servicesDisabled, denied, deniedForever, unavailable }
+
 /// Recherche d'adresse et liste des stations autour de l'adresse choisie
 class SearchViewModel extends ChangeNotifier {
   SearchViewModel({required StationServiceRepository repository})
@@ -37,6 +40,8 @@ class SearchViewModel extends ChangeNotifier {
   int _requestId = 0;
   bool _disposed = false;
   bool _triParPrix = false;
+  bool _isLocating = false;
+  LocationProblem? _locationProblem;
 
   List<AddressSuggestion> _suggestions = [];
   Coordonnees? _userPosition;
@@ -52,6 +57,12 @@ class SearchViewModel extends ChangeNotifier {
   bool get hasLocation => _position != null;
   bool get triParPrix => _triParPrix;
   List<AddressSuggestion> get suggestions => _suggestions;
+
+  /// Vrai pendant la lecture du GPS demandée avec le bouton « Ma position »
+  bool get isLocating => _isLocating;
+
+  /// Dernière raison d'échec du GPS, null quand la position a été lue
+  LocationProblem? get locationProblem => _locationProblem;
 
   double? prixDe(Station station) => station.prixPourCarburant(_carburant);
 
@@ -76,25 +87,71 @@ class SearchViewModel extends ChangeNotifier {
   Future<void> selectLocation(String label, Coordonnees position) {
     _positionLabel = label;
     _position = position;
+    _locationProblem = null;
     return loadStations();
   }
 
   /// Récupère la position GPS de l'utilisateur pour proposer en premier
-  /// les adresses proches de lui, renvoie null sans permission
+  /// les adresses proches de lui, renvoie null si elle est inaccessible
   Future<Coordonnees?> loadUserPosition() async {
+    final gps = await _readGps();
+    if (gps != null) _userPosition = gps;
+    return gps;
+  }
+
+  /// Utilise la position GPS comme point de départ de la liste (#229).
+  /// Renvoie false si le GPS est inaccessible : la raison est alors dans
+  /// [locationProblem].
+  Future<bool> useCurrentLocation() async {
+    _isLocating = true;
+    _notify();
+
+    final gps = await _readGps();
+    _isLocating = false;
+    if (gps == null) {
+      _notify();
+      return false;
+    }
+    _userPosition = gps;
+    unawaited(selectLocation('Ma position', gps));
+    return true;
+  }
+
+  /// Ouvre les réglages du téléphone pour corriger le problème de GPS (#230)
+  Future<void> openLocationSettings() async {
+    if (_locationProblem == LocationProblem.servicesDisabled) {
+      await Geolocator.openLocationSettings();
+    } else {
+      await Geolocator.openAppSettings();
+    }
+  }
+
+  /// Lit la position GPS, ou renvoie null en notant la raison
+  Future<Coordonnees?> _readGps() async {
+    _locationProblem = null;
     try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        _locationProblem = LocationProblem.servicesDisabled;
+        return null;
+      }
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
       }
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
+      if (permission == LocationPermission.denied) {
+        _locationProblem = LocationProblem.denied;
         return null;
       }
-      final p = await Geolocator.getCurrentPosition();
-      return _userPosition = (latitude: p.latitude, longitude: p.longitude);
+      if (permission == LocationPermission.deniedForever) {
+        _locationProblem = LocationProblem.deniedForever;
+        return null;
+      }
+      final p = await Geolocator.getCurrentPosition().timeout(
+        const Duration(seconds: 15),
+      );
+      return (latitude: p.latitude, longitude: p.longitude);
     } on Exception {
-      // Sans GPS la recherche marche quand même mais sans priorité
+      _locationProblem = LocationProblem.unavailable;
       return null;
     }
   }
