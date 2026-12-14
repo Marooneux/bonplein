@@ -1,9 +1,9 @@
 import 'package:bonplein_flutter/routing/routes.dart';
-import 'package:bonplein_flutter/ui/carte/carte_screen.dart';
+import 'package:bonplein_flutter/ui/map/map_screen.dart';
 import 'package:bonplein_flutter/ui/core/widgets/scaffold_with_nav_bar.dart';
 import 'package:bonplein_flutter/ui/notifications/notifications_screen.dart';
-import 'package:bonplein_flutter/ui/page5_Profile/profile_page.dart';
-import 'package:bonplein_flutter/ui/trejets/trajets_screen.dart';
+import 'package:bonplein_flutter/ui/profile/profile_screen.dart';
+import 'package:bonplein_flutter/ui/trips/trips_screen.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
@@ -12,7 +12,7 @@ import 'package:go_router/go_router.dart';
 final _brancheKeys = [for (var i = 0; i < 4; i++) GlobalKey<NavigatorState>()];
 
 final router = GoRouter(
-  initialLocation: Routes.carte,
+  initialLocation: Routes.map,
   routes: [
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) => ScaffoldWithNavBar(
@@ -24,8 +24,8 @@ final router = GoRouter(
           navigatorKey: _brancheKeys[0],
           routes: [
             GoRoute(
-              path: Routes.carte,
-              builder: (context, state) => const CarteScreen(),
+              path: Routes.map,
+              builder: (context, state) => const MapScreen(),
             ),
           ],
         ),
@@ -33,8 +33,8 @@ final router = GoRouter(
           navigatorKey: _brancheKeys[1],
           routes: [
             GoRoute(
-              path: Routes.trajets,
-              builder: (context, state) => const TrajetsScreen(),
+              path: Routes.trips,
+              builder: (context, state) => const TripsScreen(),
             ),
           ],
         ),
@@ -43,7 +43,7 @@ final router = GoRouter(
           routes: [
             GoRoute(
               path: Routes.notifications,
-              builder: (context, state) => const NotificationScreen(),
+              builder: (context, state) => const NotificationsScreen(),
             ),
           ],
         ),
@@ -51,8 +51,8 @@ final router = GoRouter(
           navigatorKey: _brancheKeys[3],
           routes: [
             GoRoute(
-              path: Routes.profil,
-              builder: (context, state) => const ProfilePage(),
+              path: Routes.profile,
+              builder: (context, state) => const ProfileScreen(),
             ),
           ],
         ),

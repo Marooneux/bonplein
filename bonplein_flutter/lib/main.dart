@@ -3,11 +3,11 @@ import 'package:bonplein_flutter/ui/core/themes/app_theme.dart';
 import 'package:flutter/material.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(const BonPleinApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class BonPleinApp extends StatelessWidget {
+  const BonPleinApp({super.key});
 
   // This widget is the root of your application.
   @override
