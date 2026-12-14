@@ -18,9 +18,11 @@ const _zoomParDefaut = 13.0;
 const _centreParDefaut = LatLng(43.604, 1.444);
 
 class StationMap extends StatefulWidget {
-  const StationMap({required this.viewModel, super.key});
+  const StationMap({required this.viewModel, this.onLocateUser, super.key});
 
   final MapViewModel viewModel;
+  // Lit le GPS quand le bouton est touché sans position connue
+  final Future<void> Function()? onLocateUser;
 
   @override
   State<StationMap> createState() => _StationMapState();
@@ -29,7 +31,8 @@ class StationMap extends StatefulWidget {
 class _StationMapState extends State<StationMap> {
   // Chaque valeur envoyée recentre la carte sur l'utilisateur avec ce zoom
   // ou garde le zoom actuel avec null
-  final _recentrerController = StreamController<double?>();
+  // Broadcast : le calque du point bleu peut se réabonner s'il est recréé
+  final _recentrerController = StreamController<double?>.broadcast();
   final _mapController = MapController();
   final _regroupement = StationClustering();
   late final StreamSubscription<void> _reinitialisationSubscription;
@@ -60,6 +63,15 @@ class _StationMapState extends State<StationMap> {
       _mapController.move(_centreParDefaut, _zoomParDefaut);
     } else {
       _recentrerController.add(_zoomParDefaut);
+    }
+  }
+
+  /// Recentre sur l'utilisateur ou lit le GPS si sa position est inconnue
+  void _recenter() {
+    if (_viewModel.positionUtilisateur != null) {
+      _recentrerController.add(_zoomParDefaut);
+    } else {
+      unawaited(widget.onLocateUser?.call());
     }
   }
 
@@ -175,14 +187,22 @@ class _StationMapState extends State<StationMap> {
               listenable: _viewModel,
               builder: (context, _) => _coucheStations(),
             ),
-            // La fiche passe au-dessus des pastilles
+            // Affichée seulement une fois la position lue par LocationService :
+            // sinon les deux demandent l'autorisation en même temps, Geolocator
+            // refuse la seconde et le point bleu ne s'affiche jamais
+            ListenableBuilder(
+              listenable: _viewModel,
+              builder: (context, _) => _viewModel.positionUtilisateur == null
+                  ? const SizedBox.shrink()
+                  : CurrentLocationLayer(
+                      alignPositionStream: _recentrerController.stream,
+                      alignPositionOnUpdate: AlignOnUpdate.once,
+                    ),
+            ),
+            // La fiche passe au-dessus des pastilles et du point bleu
             ListenableBuilder(
               listenable: _viewModel,
               builder: (context, _) => _coucheFiche(),
-            ),
-            CurrentLocationLayer(
-              alignPositionStream: _recentrerController.stream,
-              alignPositionOnUpdate: AlignOnUpdate.once,
             ),
             // En dernier pour rester au-dessus des marqueurs
             ListenableBuilder(
@@ -193,9 +213,7 @@ class _StationMapState extends State<StationMap> {
               ),
             ),
             const MapCompass(icon: CompassIcon()),
-            RecenterButton(
-              onPressed: () => _recentrerController.add(_zoomParDefaut),
-            ),
+            RecenterButton(onPressed: _recenter),
           ],
         ),
       ),

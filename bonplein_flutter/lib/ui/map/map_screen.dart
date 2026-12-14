@@ -7,6 +7,7 @@ import 'package:bonplein_flutter/ui/map/view_models/map_view_model.dart';
 import 'package:bonplein_flutter/ui/map/view_models/search_view_model.dart';
 import 'package:bonplein_flutter/ui/map/widgets/station_map.dart';
 import 'package:bonplein_flutter/ui/map/widgets/address_search_bar.dart';
+import 'package:bonplein_flutter/ui/map/widgets/location_problem_snack_bar.dart';
 import 'package:bonplein_flutter/ui/core/themes/app_spacing.dart';
 import 'package:bonplein_flutter/ui/core/widgets/fuel_filter.dart';
 import 'package:flutter/material.dart';
@@ -43,9 +44,18 @@ class _MapScreenState extends State<MapScreen> {
     unawaited(_chargerPosition());
   }
 
-  Future<void> _chargerPosition() async {
+  /// Lit le GPS et renvoie false s'il est inaccessible
+  Future<bool> _chargerPosition() async {
     final position = await _searchViewModel.loadUserPosition();
-    if (mounted) _mapViewModel.positionUtilisateur = position;
+    if (!mounted || position == null) return false;
+    _mapViewModel.positionUtilisateur = position;
+    return true;
+  }
+
+  /// Bouton de la carte quand la position n'est pas encore connue
+  Future<void> _locateUser() async {
+    final trouvee = await _chargerPosition();
+    if (!trouvee && mounted) showLocationProblem(context, _searchViewModel);
   }
 
   @override
@@ -76,7 +86,12 @@ class _MapScreenState extends State<MapScreen> {
             },
           ),
           const SizedBox(height: AppSpacing.xs),
-          Expanded(child: StationMap(viewModel: _mapViewModel)),
+          Expanded(
+            child: StationMap(
+              viewModel: _mapViewModel,
+              onLocateUser: _locateUser,
+            ),
+          ),
         ],
       ),
     );
