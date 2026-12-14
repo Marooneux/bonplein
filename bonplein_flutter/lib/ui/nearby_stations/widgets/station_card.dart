@@ -1,6 +1,4 @@
-import 'package:bonplein_flutter/ui/core/themes/app_colors.dart';
 import 'package:bonplein_flutter/ui/core/themes/app_spacing.dart';
-import 'package:bonplein_flutter/ui/core/themes/app_text_style.dart';
 import 'package:flutter/material.dart';
 
 class StationCard extends StatelessWidget {
@@ -22,6 +20,13 @@ class StationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final secondaire = textTheme.bodyMedium?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+    final meta = textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
+
     return Card(
       clipBehavior: Clip.antiAlias,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -39,19 +44,19 @@ class StationCard extends StatelessWidget {
                       adresse,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyle.titreCarte,
+                      style: textTheme.titleMedium,
                     ),
                     const SizedBox(height: 2),
                     Text(
                       ville,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyle.texteSecondaire,
+                      style: secondaire,
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       '${distance.toStringAsFixed(1).replaceAll('.', ',')} km · $temps min',
-                      style: AppTextStyle.metaPetite,
+                      style: meta,
                     ),
                   ],
                 ),
@@ -62,11 +67,12 @@ class StationCard extends StatelessWidget {
                 children: [
                   Text(
                     prix.toStringAsFixed(3).replaceAll('.', ','),
-                    style: AppTextStyle.prixCarte.copyWith(
-                      color: AppColors.vert,
+                    style: textTheme.titleLarge?.copyWith(
+                      color: scheme.primary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
-                  Text('€/L', style: AppTextStyle.metaPetite),
+                  Text('€/L', style: meta),
                 ],
               ),
             ],

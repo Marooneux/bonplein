@@ -1,6 +1,4 @@
-import 'package:bonplein_flutter/ui/core/themes/app_colors.dart';
 import 'package:bonplein_flutter/ui/core/themes/app_spacing.dart';
-import 'package:bonplein_flutter/ui/core/themes/app_text_style.dart';
 import 'package:flutter/material.dart';
 
 class StationServices extends StatefulWidget {
@@ -65,21 +63,24 @@ class _StationServicesState extends State<StationServices> {
   @override
   Widget build(BuildContext context) {
     final services = widget.services;
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
 
     return Card(
-      color: AppColors.blanc,
-      surfaceTintColor: Colors.transparent,
+      margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.sm),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Services proposés', style: AppTextStyle.titreCarte),
+            Text('Services proposés', style: textTheme.titleMedium),
             const SizedBox(height: AppSpacing.sm),
             if (services.isEmpty)
               Text(
                 'Aucun service renseigné',
-                style: AppTextStyle.texteSecondaire,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               )
             else
               _buildIcones(services),
@@ -116,6 +117,7 @@ class _StationServicesState extends State<StationServices> {
 
   /// Pastille ronde avec l'icône. Un appui affiche le nom du service.
   Widget _pastille(String service) {
+    final scheme = Theme.of(context).colorScheme;
     return Tooltip(
       message: service,
       triggerMode: TooltipTriggerMode.tap,
@@ -124,16 +126,21 @@ class _StationServicesState extends State<StationServices> {
         width: _taille,
         height: _taille,
         decoration: BoxDecoration(
-          color: AppColors.vert.withValues(alpha: 0.1),
+          color: scheme.primaryContainer,
           shape: BoxShape.circle,
         ),
-        child: Icon(_icone(service), size: 22, color: AppColors.vert),
+        child: Icon(
+          _icone(service),
+          size: 22,
+          color: scheme.onPrimaryContainer,
+        ),
       ),
     );
   }
 
   /// Pastille ronde avec la flèche pour voir / masquer les autres services.
   Widget _pastilleFleche(int nombreCaches) {
+    final scheme = Theme.of(context).colorScheme;
     return Tooltip(
       message: _deplie ? 'Voir moins' : 'Voir $nombreCaches autres services',
       child: InkWell(
@@ -143,16 +150,16 @@ class _StationServicesState extends State<StationServices> {
           width: _taille,
           height: _taille,
           decoration: BoxDecoration(
-            color: AppColors.neutral100,
+            color: scheme.surfaceContainerHighest,
             shape: BoxShape.circle,
-            border: Border.all(color: AppColors.neutral200),
+            border: Border.all(color: scheme.outlineVariant),
           ),
           child: AnimatedRotation(
             turns: _deplie ? 0.5 : 0,
             duration: const Duration(milliseconds: 250),
-            child: const Icon(
+            child: Icon(
               Icons.keyboard_arrow_down,
-              color: AppColors.neutral700,
+              color: scheme.onSurfaceVariant,
             ),
           ),
         ),

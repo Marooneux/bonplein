@@ -1,7 +1,5 @@
 import 'package:bonplein_flutter/domain/models/station_service.dart';
-import 'package:bonplein_flutter/ui/core/themes/app_colors.dart';
 import 'package:bonplein_flutter/ui/core/themes/app_spacing.dart';
-import 'package:bonplein_flutter/ui/core/themes/app_text_style.dart';
 import 'package:bonplein_flutter/ui/map/view_models/search_view_model.dart';
 import 'package:bonplein_flutter/ui/nearby_stations/widgets/station_card.dart';
 import 'package:bonplein_flutter/ui/station_details/station_details_screen.dart';
@@ -21,27 +19,27 @@ class StationList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (stations.isEmpty) {
+      final scheme = Theme.of(context).colorScheme;
+      final textTheme = Theme.of(context).textTheme;
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.local_gas_station,
-                size: 48,
-                color: AppColors.neutral300,
-              ),
+              Icon(Icons.local_gas_station, size: 48, color: scheme.outline),
               const SizedBox(height: AppSpacing.sm),
               Text(
                 'Aucune station disponible',
-                style: AppTextStyle.titrePrincipal,
+                style: textTheme.headlineSmall,
               ),
               const SizedBox(height: 4),
               Text(
                 emptyMessage,
                 textAlign: TextAlign.center,
-                style: AppTextStyle.body.copyWith(color: AppColors.neutral500),
+                style: textTheme.bodyLarge?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),

@@ -1,6 +1,4 @@
-import 'package:bonplein_flutter/ui/core/themes/app_colors.dart';
 import 'package:bonplein_flutter/ui/core/themes/app_spacing.dart';
-import 'package:bonplein_flutter/ui/core/themes/app_text_style.dart';
 import 'package:flutter/material.dart';
 
 class ProfileHeader extends StatelessWidget {
@@ -17,22 +15,22 @@ class ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final badge = this.badge;
+
     return Row(
       children: [
         Container(
           width: 72,
           height: 72,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [AppColors.vert, Color(0xFF16A34A)],
-            ),
-            borderRadius: BorderRadius.circular(AppRadius.md),
+            color: scheme.primaryContainer,
+            borderRadius: BorderRadius.circular(16),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.person_outline,
-            color: AppColors.blanc,
+            color: scheme.onPrimaryContainer,
             size: 32,
           ),
         ),
@@ -45,12 +43,14 @@ class ProfileHeader extends StatelessWidget {
                 nom,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.titrePrincipal.copyWith(fontSize: 20),
+                style: textTheme.titleLarge,
               ),
               const SizedBox(height: 2),
               Text(
                 membreDepuis,
-                style: AppTextStyle.texteSecondaire.copyWith(fontSize: 14),
+                style: textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
               if (badge != null) ...[
                 const SizedBox(height: 6),
@@ -59,16 +59,14 @@ class ProfileHeader extends StatelessWidget {
                     horizontal: 10,
                     vertical: 4,
                   ),
-                  decoration: BoxDecoration(
-                    color: AppColors.vert.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  decoration: ShapeDecoration(
+                    color: scheme.secondaryContainer,
+                    shape: const StadiumBorder(),
                   ),
                   child: Text(
                     '✦ $badge',
-                    style: AppTextStyle.label.copyWith(
-                      fontSize: 12,
-                      letterSpacing: 0,
-                      color: AppColors.vert,
+                    style: textTheme.labelMedium?.copyWith(
+                      color: scheme.onSecondaryContainer,
                     ),
                   ),
                 ),

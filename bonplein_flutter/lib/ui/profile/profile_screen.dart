@@ -1,7 +1,5 @@
 import 'package:bonplein_flutter/data/repositories/http_auth_repository.dart';
-import 'package:bonplein_flutter/ui/core/themes/app_colors.dart';
 import 'package:bonplein_flutter/ui/core/themes/app_spacing.dart';
-import 'package:bonplein_flutter/ui/core/themes/app_text_style.dart';
 import 'package:bonplein_flutter/ui/profile/view_models/profile_view_model.dart';
 import 'package:bonplein_flutter/ui/profile/widgets/auth_form.dart';
 import 'package:bonplein_flutter/ui/profile/widgets/profile_dashboard.dart';
@@ -63,6 +61,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // Le formulaire avec son titre, le message d'erreur et le bouton de bascule
   Widget _buildFormulaire() {
     final inscription = _viewModel.inscription; // true = créer un compte
+    final erreur = _viewModel.erreur;
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -70,29 +71,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
         // Titre qui change selon le mode
         Text(
           inscription ? 'Créer un compte' : 'Connexion',
-          style: AppTextStyle.titreSection,
+          style: textTheme.headlineMedium,
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(
           inscription
               ? 'Enregistrez vos stations favorites et vos alertes.'
               : 'Content de vous revoir !',
-          style: AppTextStyle.texteSecondaire,
+          style: textTheme.bodyMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
         ),
         const SizedBox(height: AppSpacing.lg),
 
-        // Bandeau rouge, affiché seulement s'il y a une erreur
-        if (_viewModel.erreur != null) ...[
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.sm),
-            decoration: BoxDecoration(
-              color: AppColors.rouge.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-            ),
-            child: Text(
-              _viewModel.erreur!,
-              style: AppTextStyle.texteSecondaire.copyWith(
-                color: AppColors.rouge,
+        // Bandeau d'erreur, affiché seulement s'il y a une erreur
+        if (erreur != null) ...[
+          Card.filled(
+            margin: EdgeInsets.zero,
+            color: scheme.errorContainer,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              child: Text(
+                erreur,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: scheme.onErrorContainer,
+                ),
               ),
             ),
           ),
@@ -117,7 +120,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             inscription
                 ? 'Déjà un compte ? Se connecter'
                 : "Pas de compte ? S'inscrire",
-            style: AppTextStyle.bouton.copyWith(color: AppColors.vert),
           ),
         ),
       ],

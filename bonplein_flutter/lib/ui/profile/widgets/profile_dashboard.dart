@@ -1,7 +1,5 @@
 import 'package:bonplein_flutter/domain/models/utilisateur.dart';
-import 'package:bonplein_flutter/ui/core/themes/app_colors.dart';
 import 'package:bonplein_flutter/ui/core/themes/app_spacing.dart';
-import 'package:bonplein_flutter/ui/core/themes/app_text_style.dart';
 import 'package:bonplein_flutter/ui/profile/widgets/profile_header.dart';
 import 'package:bonplein_flutter/ui/profile/widgets/profile_menu_item.dart';
 import 'package:bonplein_flutter/ui/profile/widgets/stat_card.dart';
@@ -17,17 +15,16 @@ class ProfileDashboard extends StatelessWidget {
   final Utilisateur utilisateur;
   final VoidCallback onDeconnexion;
 
-  static const _bleu = Color(0xFF3B82F6);
-  static const _violet = Color(0xFF8B5CF6);
-  static const _rose = Color(0xFFEC4899);
-
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(AppSpacing.sm),
         children: [
-          Text('Profil', style: AppTextStyle.titrePrincipal),
+          Text('Profil', style: textTheme.headlineSmall),
           const SizedBox(height: AppSpacing.md),
 
           ProfileHeader(
@@ -73,7 +70,6 @@ class ProfileDashboard extends StatelessWidget {
               children: [
                 ProfileMenuItem(
                   icone: Icons.directions_car_outlined,
-                  couleur: _bleu,
                   titre: 'Mon véhicule',
                   sousTitre: 'Renault Clio · SP95 · 6.8 L/100',
                   onTap: () {},
@@ -81,7 +77,6 @@ class ProfileDashboard extends StatelessWidget {
                 const Divider(),
                 ProfileMenuItem(
                   icone: Icons.notifications_none,
-                  couleur: AppColors.orange,
                   titre: 'Préférences de notifications',
                   sousTitre: '3 alertes actives',
                   onTap: () {},
@@ -89,7 +84,6 @@ class ProfileDashboard extends StatelessWidget {
                 const Divider(),
                 ProfileMenuItem(
                   icone: Icons.shield_outlined,
-                  couleur: _violet,
                   titre: 'Confidentialité',
                   sousTitre: 'Données et localisation',
                   onTap: () {},
@@ -97,7 +91,6 @@ class ProfileDashboard extends StatelessWidget {
                 const Divider(),
                 ProfileMenuItem(
                   icone: Icons.star_outline,
-                  couleur: _rose,
                   titre: 'Contribuer à la communauté',
                   sousTitre: 'Signalements et avis',
                   onTap: () {},
@@ -105,7 +98,6 @@ class ProfileDashboard extends StatelessWidget {
                 const Divider(),
                 ProfileMenuItem(
                   icone: Icons.settings_outlined,
-                  couleur: AppColors.neutral500,
                   titre: 'Paramètres',
                   sousTitre: 'Apparence, unités',
                   onTap: () {},
@@ -116,41 +108,22 @@ class ProfileDashboard extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
 
           // Déconnexion
-          Material(
-            color: AppColors.rouge.withValues(alpha: 0.08),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              side: BorderSide(color: AppColors.rouge.withValues(alpha: 0.2)),
+          OutlinedButton.icon(
+            onPressed: onDeconnexion,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: scheme.error,
+              side: BorderSide(color: scheme.error),
+              padding: const EdgeInsets.symmetric(vertical: 16),
             ),
-            child: InkWell(
-              onTap: onDeconnexion,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.logout, color: AppColors.rouge, size: 20),
-                    const SizedBox(width: AppSpacing.xs),
-                    Text(
-                      'Se déconnecter',
-                      style: AppTextStyle.bouton.copyWith(
-                        color: AppColors.rouge,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            icon: const Icon(Icons.logout),
+            label: const Text('Se déconnecter'),
           ),
           const SizedBox(height: AppSpacing.sm),
 
           Text(
             'BonPlein v2.4.1 · Données MAJ en temps réel',
             textAlign: TextAlign.center,
-            style: AppTextStyle.metaPetite.copyWith(
-              color: AppColors.neutral300,
-            ),
+            style: textTheme.bodySmall?.copyWith(color: scheme.outline),
           ),
         ],
       ),

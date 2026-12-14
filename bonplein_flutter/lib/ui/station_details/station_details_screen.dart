@@ -43,23 +43,8 @@ class _StationDetailsScreenState extends State<StationDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-
-      // Barre supérieure de la page avec le titre et le bouton retour.
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        foregroundColor: Colors.black87,
-        title: const Text('Détail station'),
-
-        // Permet de revenir à la page précédente.
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            Navigator.pop(context);
-          },
-        ),
-      ),
+      // Barre supérieure avec le titre ; le bouton retour est ajouté seul.
+      appBar: AppBar(title: const Text('Détail station')),
 
       // Adapte la disposition des informations à l'orientation
       // de l'écran : portrait ou paysage.
@@ -87,18 +72,22 @@ class _StationDetailsScreenState extends State<StationDetailsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Section 1 : Nom et adresse de la station
-        buildStationName(widget.station),
+        StationName(station: widget.station),
         const SizedBox(height: 24),
 
-        buildLastUpdate(widget.station.carburants),
+        LastUpdate(carburants: widget.station.carburants),
         const SizedBox(height: 24),
 
         // Section 2 : Distance et temps de trajet
-        buildTripDistance(widget.distanceKm, widget.tempsMin),
+        TripDistance(
+          distanceKm: widget.distanceKm,
+          tempsMin: widget.tempsMin,
+        ),
         const SizedBox(height: 24),
 
         // Section 3 : Prix des carburants
-        buildFuelPrices(widget.station.carburants),
+        FuelPrices(disponibles: widget.station.carburants),
+        const SizedBox(height: 24),
         StationServices(services: widget.station.services),
       ],
     ),
@@ -125,16 +114,19 @@ class _StationDetailsScreenState extends State<StationDetailsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Nom et adresse
-              buildStationName(widget.station),
+              StationName(station: widget.station),
 
               const SizedBox(height: 24),
 
-              buildLastUpdate(widget.station.carburants),
+              LastUpdate(carburants: widget.station.carburants),
 
               const SizedBox(height: 24),
 
               // Distance et temps de trajet en voiture.
-              buildTripDistance(widget.distanceKm, widget.tempsMin),
+              TripDistance(
+                distanceKm: widget.distanceKm,
+                tempsMin: widget.tempsMin,
+              ),
             ],
           ),
         ),
@@ -146,7 +138,7 @@ class _StationDetailsScreenState extends State<StationDetailsScreen> {
         Expanded(
           flex: 2,
           child: SingleChildScrollView(
-            child: buildFuelPrices(widget.station.carburants),
+            child: FuelPrices(disponibles: widget.station.carburants),
           ),
         ),
       ],

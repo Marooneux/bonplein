@@ -146,16 +146,13 @@ class _AuthFormState extends State<AuthForm> {
             ),
           ],
           const SizedBox(height: AppSpacing.md),
-          ElevatedButton(
+          FilledButton(
             onPressed: widget.chargement ? null : _envoyer,
             child: widget.chargement
                 ? const SizedBox(
                     height: 20,
                     width: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: Colors.white,
-                    ),
+                    child: CircularProgressIndicator(strokeWidth: 2.5),
                   )
                 : Text(
                     widget.inscription ? 'Créer mon compte' : 'Se connecter',

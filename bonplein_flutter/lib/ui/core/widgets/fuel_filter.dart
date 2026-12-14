@@ -32,7 +32,7 @@ class _FuelFilterState extends State<FuelFilter> {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 30,
+      height: 40,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -40,31 +40,22 @@ class _FuelFilterState extends State<FuelFilter> {
         separatorBuilder: (context, index) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           if (index == carburants.length) {
-            return OutlinedButton(
+            return IconButton.filledTonal(
+              tooltip: 'Filtres',
+              visualDensity: VisualDensity.compact,
               onPressed: () {
                 // TODO : ouvrir les filtres avancés
               },
-              style: OutlinedButton.styleFrom(
-                backgroundColor: Colors.green.shade900,
-                foregroundColor: Colors.black,
-                elevation: 0,
-                side: BorderSide(color: Colors.grey.shade400),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-              ),
-              child: const Icon(
-                Icons.tune,
-                color: Colors.white,
-              ),
+              icon: const Icon(Icons.tune),
             );
           }
           final carburant = carburants[index];
-          final estSelectionne = carburant == carburantSelectionne;
 
-          return OutlinedButton(
-            onPressed: () {
+          return ChoiceChip(
+            label: Text(carburant),
+            selected: carburant == carburantSelectionne,
+            showCheckmark: false,
+            onSelected: (_) {
               setState(() {
                 carburantSelectionne = carburant;
               });
@@ -73,18 +64,6 @@ class _FuelFilterState extends State<FuelFilter> {
                 carburant == 'Tous' ? null : carburant,
               );
             },
-            style: OutlinedButton.styleFrom(
-              backgroundColor: estSelectionne ? Colors.green : Colors.white,
-              foregroundColor: estSelectionne ? Colors.white : Colors.black,
-              side: BorderSide(
-                color: estSelectionne ? Colors.green : Colors.grey.shade400,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(30),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-            ),
-            child: Text(carburant),
           );
         },
       ),

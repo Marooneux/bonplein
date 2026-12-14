@@ -1,19 +1,46 @@
-import 'package:bonplein_flutter/ui/core/themes/app_colors.dart';
+import 'package:bonplein_flutter/ui/core/themes/price_colors.dart';
 import 'package:bonplein_flutter/ui/map/view_models/map_view_model.dart';
 import 'package:flutter/material.dart';
 
-Color couleurPrix(PriceLevel? niveau) => switch (niveau) {
-  PriceLevel.bas => AppColors.vert,
-  PriceLevel.moyen => AppColors.orange,
-  PriceLevel.eleve => AppColors.rouge,
-  null => AppColors.neutral400,
-};
+/// Tons du thème pour un niveau de prix, ou gris quand il n'y a pas de prix
+PriceTone tonPrix(BuildContext context, PriceLevel? niveau) {
+  final prix = PriceColors.of(context);
+  return switch (niveau) {
+    PriceLevel.bas => prix.bas,
+    PriceLevel.moyen => prix.moyen,
+    PriceLevel.eleve => prix.eleve,
+    null => _sansPrix(Theme.of(context).colorScheme),
+  };
+}
 
-const _ombre = BoxShadow(
-  color: Color(0x33000000),
-  blurRadius: 4,
-  offset: Offset(0, 2),
+PriceTone _sansPrix(ColorScheme scheme) => PriceTone(
+  color: scheme.onSurfaceVariant,
+  container: scheme.outline,
+  onContainer: scheme.surface,
 );
+
+/// Pastille ronde colorée selon le prix, posée sur la carte
+class _Pastille extends StatelessWidget {
+  const _Pastille({required this.ton, required this.child});
+
+  final PriceTone ton;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: ton.container,
+      elevation: 2,
+      shape: CircleBorder(
+        side: BorderSide(
+          color: Theme.of(context).colorScheme.surface,
+          width: 2,
+        ),
+      ),
+      child: Center(child: child),
+    );
+  }
+}
 
 /// Pastille ronde avec une pompe centrée sur la station et colorée selon
 /// son prix
@@ -24,20 +51,10 @@ class StationMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: couleurPrix(niveau),
-        shape: BoxShape.circle,
-        border: const Border.fromBorderSide(
-          BorderSide(color: AppColors.blanc, width: 2),
-        ),
-        boxShadow: const [_ombre],
-      ),
-      child: const Icon(
-        Icons.local_gas_station,
-        color: AppColors.blanc,
-        size: 20,
-      ),
+    final ton = tonPrix(context, niveau);
+    return _Pastille(
+      ton: ton,
+      child: Icon(Icons.local_gas_station, color: ton.onContainer, size: 20),
     );
   }
 }
@@ -51,21 +68,13 @@ class ClusterBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: couleurPrix(niveau),
-        shape: BoxShape.circle,
-        border: const Border.fromBorderSide(
-          BorderSide(color: AppColors.blanc, width: 2),
-        ),
-        boxShadow: const [_ombre],
-      ),
+    final ton = tonPrix(context, niveau);
+    return _Pastille(
+      ton: ton,
       child: Text(
         '$nombre',
-        style: const TextStyle(
-          color: AppColors.blanc,
-          fontSize: 13,
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+          color: ton.onContainer,
           fontWeight: FontWeight.bold,
         ),
       ),

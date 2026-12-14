@@ -9,12 +9,13 @@ void main() {
 class BonPleinApp extends StatelessWidget {
   const BonPleinApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
+      title: 'BonPlein',
       routerConfig: router,
       theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
     );
   }
 }
