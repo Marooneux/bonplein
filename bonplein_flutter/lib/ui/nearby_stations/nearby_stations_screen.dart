@@ -40,10 +40,6 @@ class NearbyStationsScreen extends StatelessWidget {
                   triParPrix: viewModel.triParPrix,
                   onTriChanged: (v) =>
                       unawaited(viewModel.setTriParPrix(triParPrix: v)),
-                  carburant: viewModel.carburant,
-                  // Le carburant se choisit déjà avec les boutons au-dessus.
-                  carburants: const [],
-                  onCarburantChanged: (_) {},
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),

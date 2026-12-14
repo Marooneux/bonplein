@@ -1,5 +1,4 @@
 import 'package:bonplein_flutter/ui/core/themes/app_spacing.dart';
-import 'package:bonplein_flutter/ui/core/themes/app_text_style.dart';
 import 'package:flutter/material.dart';
 
 class StatCard extends StatelessWidget {
@@ -10,7 +9,9 @@ class StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    final textTheme = Theme.of(context).textTheme;
+
+    return Card.filled(
       child: Padding(
         padding: const EdgeInsets.symmetric(
           vertical: AppSpacing.sm,
@@ -23,14 +24,16 @@ class StatCard extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Text(
                 valeur,
-                style: AppTextStyle.titreCarte.copyWith(fontSize: 20),
+                style: textTheme.titleLarge,
               ),
             ),
             const SizedBox(height: 2),
             Text(
               label,
               textAlign: TextAlign.center,
-              style: AppTextStyle.texteSecondaire.copyWith(fontSize: 11),
+              style: textTheme.labelSmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),

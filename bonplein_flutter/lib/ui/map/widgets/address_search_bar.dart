@@ -15,7 +15,6 @@ class AddressSearchBar extends StatefulWidget {
   final String hintText;
   // Appelée au retour de la page de liste
   final VoidCallback? onRetour;
-  static const radius12 = Radius.circular(12);
 
   @override
   State<AddressSearchBar> createState() => _AddressSearchBarState();
@@ -50,33 +49,16 @@ class _AddressSearchBarState extends State<AddressSearchBar> {
 
   @override
   Widget build(BuildContext context) {
-    const border = OutlineInputBorder(
-      borderRadius: BorderRadius.all(AddressSearchBar.radius12),
-    );
-
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Column(
         children: [
-          TextField(
+          SearchBar(
             controller: _controller,
+            hintText: widget.hintText,
+            leading: const Icon(Icons.search),
             onChanged: widget.viewModel.searchAddress,
             onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-            //style: AppTypography.preset9,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: widget.hintText,
-              //hintStyle: AppTypography.preset9,
-              filled: true,
-              fillColor: Colors.white,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 12,
-              ),
-              border: border,
-              enabledBorder: border,
-              focusedBorder: border,
-            ),
           ),
           ListenableBuilder(
             listenable: widget.viewModel,
@@ -85,7 +67,7 @@ class _AddressSearchBarState extends State<AddressSearchBar> {
               if (suggestions.isEmpty) return const SizedBox.shrink();
               return Card(
                 margin: const EdgeInsets.only(top: 4),
-                color: Colors.white,
+                clipBehavior: Clip.antiAlias,
                 child: ListView.builder(
                   shrinkWrap: true,
                   padding: EdgeInsets.zero,

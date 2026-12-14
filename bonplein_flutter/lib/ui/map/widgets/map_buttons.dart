@@ -1,19 +1,7 @@
-import 'package:bonplein_flutter/ui/core/themes/app_colors.dart';
 import 'package:flutter/material.dart';
 
-// Style commun aux boutons ronds posés sur la carte
-const boutonCarteDecoration = BoxDecoration(
-  color: AppColors.blanc,
-  shape: BoxShape.circle,
-  border: Border.fromBorderSide(BorderSide(color: AppColors.neutral200)),
-  boxShadow: [
-    BoxShadow(
-      color: Color(0x33000000),
-      blurRadius: 6,
-      offset: Offset(0, 2),
-    ),
-  ],
-);
+/// Taille commune aux boutons posés sur la carte (FloatingActionButton.small)
+const double tailleBoutonCarte = 40;
 
 class RecenterButton extends StatelessWidget {
   const RecenterButton({required this.onPressed, super.key});
@@ -24,23 +12,14 @@ class RecenterButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Align(
       alignment: Alignment.bottomRight,
-      // Sous la boussole avec 10 de marge et 48 de bouton
+      // Sous la boussole : 10 de marge, le bouton, puis 12 d'écart
       child: Padding(
         padding: const EdgeInsets.fromLTRB(10, 62, 10, 10),
-        child: IconButton(
-          padding: EdgeInsets.zero,
+        child: FloatingActionButton.small(
+          heroTag: null,
           tooltip: 'Recentrer',
           onPressed: onPressed,
-          icon: Container(
-            width: 44,
-            height: 44,
-            decoration: boutonCarteDecoration,
-            child: const Icon(
-              Icons.my_location,
-              color: AppColors.blueFonce,
-              size: 22,
-            ),
-          ),
+          child: const Icon(Icons.my_location),
         ),
       ),
     );
@@ -52,39 +31,63 @@ class CompassIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: boutonCarteDecoration,
-      child: CustomPaint(painter: _CompassNeedlePainter()),
+    final scheme = Theme.of(context).colorScheme;
+
+    return Material(
+      color: scheme.primaryContainer,
+      elevation: 3,
+      shape: const CircleBorder(),
+      child: SizedBox.square(
+        dimension: tailleBoutonCarte,
+        child: CustomPaint(
+          painter: _CompassNeedlePainter(
+            nord: scheme.error,
+            sud: scheme.outline,
+            centre: scheme.onPrimaryContainer,
+          ),
+        ),
+      ),
     );
   }
 }
 
 class _CompassNeedlePainter extends CustomPainter {
+  const _CompassNeedlePainter({
+    required this.nord,
+    required this.sud,
+    required this.centre,
+  });
+
+  final Color nord;
+  final Color sud;
+  final Color centre;
+
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
     final length = size.height * 0.34;
     final halfWidth = size.width * 0.12;
 
-    final nord = Path()
+    final pointeNord = Path()
       ..moveTo(center.dx, center.dy - length)
       ..lineTo(center.dx + halfWidth, center.dy)
       ..lineTo(center.dx - halfWidth, center.dy)
       ..close();
-    final sud = Path()
+    final pointeSud = Path()
       ..moveTo(center.dx, center.dy + length)
       ..lineTo(center.dx + halfWidth, center.dy)
       ..lineTo(center.dx - halfWidth, center.dy)
       ..close();
 
     canvas
-      ..drawPath(nord, Paint()..color = AppColors.rouge)
-      ..drawPath(sud, Paint()..color = AppColors.neutral400)
-      ..drawCircle(center, 2.5, Paint()..color = AppColors.blueFonce);
+      ..drawPath(pointeNord, Paint()..color = nord)
+      ..drawPath(pointeSud, Paint()..color = sud)
+      ..drawCircle(center, 2.5, Paint()..color = centre);
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(_CompassNeedlePainter oldDelegate) =>
+      nord != oldDelegate.nord ||
+      sud != oldDelegate.sud ||
+      centre != oldDelegate.centre;
 }

@@ -1,8 +1,5 @@
-import 'package:bonplein_flutter/ui/core/themes/app_colors.dart';
 import 'package:bonplein_flutter/ui/core/themes/app_spacing.dart';
-import 'package:bonplein_flutter/ui/core/themes/app_text_style.dart';
 import 'package:bonplein_flutter/ui/map/view_models/map_view_model.dart';
-import 'package:bonplein_flutter/ui/map/widgets/map_buttons.dart';
 import 'package:bonplein_flutter/ui/map/widgets/station_markers.dart';
 import 'package:bonplein_flutter/utils/format_utils.dart';
 import 'package:flutter/material.dart';
@@ -23,6 +20,8 @@ class _InfoButtonState extends State<InfoButton> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Align(
       alignment: Alignment.bottomLeft,
       child: Padding(
@@ -38,29 +37,18 @@ class _InfoButtonState extends State<InfoButton> {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                GestureDetector(
-                  onTap: () => setState(() => _ouvert = !_ouvert),
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: boutonCarteDecoration,
-                    child: Icon(
-                      _ouvert ? Icons.close : Icons.info_outline,
-                      color: AppColors.blueFonce,
-                      size: 20,
-                    ),
-                  ),
+                IconButton.filledTonal(
+                  tooltip: _ouvert ? 'Fermer la légende' : 'Légende',
+                  onPressed: () => setState(() => _ouvert = !_ouvert),
+                  icon: Icon(_ouvert ? Icons.close : Icons.info_outline),
                 ),
                 const SizedBox(width: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
-                  color: AppColors.blanc.withValues(alpha: 0.7),
+                  color: scheme.surface.withValues(alpha: 0.7),
                   child: Text(
                     '© OpenStreetMap',
-                    style: AppTextStyle.texteSecondaire.copyWith(
-                      fontSize: 10,
-                      height: 1.4,
-                    ),
+                    style: Theme.of(context).textTheme.labelSmall,
                   ),
                 ),
               ],
@@ -83,69 +71,57 @@ class _Legende extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = AppTextStyle.texteSecondaire.copyWith(
-      fontSize: 12,
-      height: 1.3,
-      color: AppColors.neutral700,
-    );
-    final note = AppTextStyle.texteSecondaire.copyWith(
-      fontSize: 11,
-      height: 1.3,
+    final textTheme = Theme.of(context).textTheme;
+    final style = textTheme.bodySmall;
+    final note = textTheme.labelSmall?.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
     final mediane = this.mediane;
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.xs),
-      constraints: const BoxConstraints(maxWidth: 230),
-      decoration: BoxDecoration(
-        color: AppColors.blanc.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x33000000),
-            blurRadius: 6,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (avecPrix) ...[
-            _LigneLegende(
-              PriceLevel.bas,
-              'Au moins $pourcentage moins cher',
-              style,
-            ),
-            _LigneLegende(PriceLevel.moyen, 'Proche de la médiane', style),
-            _LigneLegende(
-              PriceLevel.eleve,
-              'Au moins $pourcentage plus cher',
-              style,
-            ),
-            const SizedBox(height: 2),
-            // Rétrécit plutôt que de passer à la ligne
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                mediane == null
-                    ? 'Comparé à la médiane nationale du jour'
-                    : 'Médiane nationale du jour : '
-                          '${formaterNombre(mediane, 3)} €/L',
-                style: note,
-                maxLines: 1,
-                softWrap: false,
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.xs),
+        constraints: const BoxConstraints(maxWidth: 230),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (avecPrix) ...[
+              _LigneLegende(
+                PriceLevel.bas,
+                'Au moins $pourcentage moins cher',
+                style,
               ),
-            ),
-          ] else
-            _LigneLegende(
-              null,
-              'Choisissez un carburant pour comparer les prix',
-              style,
-            ),
-        ],
+              _LigneLegende(PriceLevel.moyen, 'Proche de la médiane', style),
+              _LigneLegende(
+                PriceLevel.eleve,
+                'Au moins $pourcentage plus cher',
+                style,
+              ),
+              const SizedBox(height: 2),
+              // Rétrécit plutôt que de passer à la ligne
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  mediane == null
+                      ? 'Comparé à la médiane nationale du jour'
+                      : 'Médiane nationale du jour : '
+                            '${formaterNombre(mediane, 3)} €/L',
+                  style: note,
+                  maxLines: 1,
+                  softWrap: false,
+                ),
+              ),
+            ] else
+              _LigneLegende(
+                null,
+                'Choisissez un carburant pour comparer les prix',
+                style,
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -156,7 +132,7 @@ class _LigneLegende extends StatelessWidget {
 
   final PriceLevel? niveau;
   final String texte;
-  final TextStyle style;
+  final TextStyle? style;
 
   @override
   Widget build(BuildContext context) {
@@ -169,7 +145,7 @@ class _LigneLegende extends StatelessWidget {
             width: 10,
             height: 10,
             decoration: BoxDecoration(
-              color: couleurPrix(niveau),
+              color: tonPrix(context, niveau).container,
               shape: BoxShape.circle,
             ),
           ),

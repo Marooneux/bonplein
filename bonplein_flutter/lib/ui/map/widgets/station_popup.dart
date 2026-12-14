@@ -1,7 +1,5 @@
 import 'package:bonplein_flutter/domain/models/station_service.dart';
-import 'package:bonplein_flutter/ui/core/themes/app_colors.dart';
 import 'package:bonplein_flutter/ui/core/themes/app_spacing.dart';
-import 'package:bonplein_flutter/ui/core/themes/app_text_style.dart';
 import 'package:bonplein_flutter/ui/map/view_models/map_view_model.dart';
 import 'package:bonplein_flutter/ui/map/widgets/station_markers.dart';
 import 'package:bonplein_flutter/ui/station_details/station_details_screen.dart';
@@ -29,13 +27,19 @@ class StationPopup extends StatelessWidget {
     final distance = viewModel.distanceKm(station);
     final temps = viewModel.tempsTrajetMin(station);
     final nom = station.nom.isNotEmpty ? station.nom : station.adresse;
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final secondaire = textTheme.bodyMedium?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+    final meta = textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
         Material(
-          color: AppColors.blanc,
-          elevation: 4,
+          color: scheme.surfaceContainer,
+          elevation: 3,
           borderRadius: BorderRadius.circular(12),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -62,20 +66,20 @@ class StationPopup extends StatelessWidget {
                           nom,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTextStyle.titreCarte,
+                          style: textTheme.titleMedium,
                         ),
                         const SizedBox(height: 2),
                         Text(
                           station.ville,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTextStyle.texteSecondaire,
+                          style: secondaire,
                         ),
                         if (distance != null && temps != null) ...[
                           const SizedBox(height: AppSpacing.xs),
                           Text(
                             '${formaterNombre(distance, 1)} km · $temps min',
-                            style: AppTextStyle.metaPetite,
+                            style: meta,
                           ),
                         ],
                       ],
@@ -89,11 +93,15 @@ class StationPopup extends StatelessWidget {
                       children: [
                         Text(
                           formaterNombre(prix, 3),
-                          style: AppTextStyle.prixCarte.copyWith(
-                            color: couleurPrix(viewModel.niveauPrix(station)),
+                          style: textTheme.titleLarge?.copyWith(
+                            color: tonPrix(
+                              context,
+                              viewModel.niveauPrix(station),
+                            ).color,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
-                        Text('€/L', style: AppTextStyle.metaPetite),
+                        Text('€/L', style: meta),
                       ],
                     ),
                   ],
@@ -104,7 +112,7 @@ class StationPopup extends StatelessWidget {
         ),
         CustomPaint(
           size: const Size(16, 8),
-          painter: _PopupArrowPainter(),
+          painter: _PopupArrowPainter(couleur: scheme.surfaceContainer),
         ),
         // Moitié de la pastille plus un petit écart
         const SizedBox(height: 20),
@@ -115,15 +123,20 @@ class StationPopup extends StatelessWidget {
 
 /// Petit triangle sous la fiche qui pointe vers la pastille
 class _PopupArrowPainter extends CustomPainter {
+  const _PopupArrowPainter({required this.couleur});
+
+  final Color couleur;
+
   @override
   void paint(Canvas canvas, Size size) {
     final pointe = Path()
       ..lineTo(size.width, 0)
       ..lineTo(size.width / 2, size.height)
       ..close();
-    canvas.drawPath(pointe, Paint()..color = AppColors.blanc);
+    canvas.drawPath(pointe, Paint()..color = couleur);
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(_PopupArrowPainter oldDelegate) =>
+      couleur != oldDelegate.couleur;
 }

@@ -1,77 +1,75 @@
 import 'package:flutter/material.dart';
 
-Widget buildTripDistance(double? distanceKm, int? tempsMin) => Container(
-  padding: const EdgeInsets.all(16),
-  decoration: BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(12),
-    border: Border.all(color: Colors.black12),
-    boxShadow: [
-      BoxShadow(
-        color: Colors.black.withOpacity(0.1),
-        blurRadius: 8,
-        offset: const Offset(0, 3),
-      ),
-    ],
-  ),
-  child: Row(
-    children: [
-      // Distance
-      Expanded(
-        child: Column(
+/// Distance et temps de trajet en voiture jusqu'à la station
+class TripDistance extends StatelessWidget {
+  const TripDistance({
+    required this.distanceKm,
+    required this.tempsMin,
+    super.key,
+  });
+
+  final double? distanceKm;
+  final int? tempsMin;
+
+  @override
+  Widget build(BuildContext context) {
+    final distanceKm = this.distanceKm;
+
+    return Card.outlined(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
           children: [
-            Text(
-              distanceKm == null
-                  ? '–'
-                  : '${distanceKm.toStringAsFixed(1).replaceAll('.', ',')} km',
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: Colors.green,
+            Expanded(
+              child: _Mesure(
+                valeur: distanceKm == null ? '–' : '${_virgule(distanceKm)} km',
+                libelle: 'Distance',
               ),
             ),
-            const SizedBox(height: 4),
-            const Text(
-              'Distance',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.black54,
+            const SizedBox(height: 45, child: VerticalDivider()),
+            Expanded(
+              child: _Mesure(
+                valeur: tempsMin == null ? '–' : '$tempsMin min',
+                libelle: 'Trajet en voiture',
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
 
-      // Séparateur vertical
-      Container(
-        width: 1,
-        height: 45,
-        color: Colors.black12,
-      ),
+/// 3.4 -> "3,4"
+String _virgule(double km) => km.toStringAsFixed(1).replaceAll('.', ',');
 
-      // Temps de trajet
-      Expanded(
-        child: Column(
-          children: [
-            Text(
-              tempsMin == null ? '–' : '$tempsMin min',
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: Colors.green,
-              ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Trajet en voiture',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.black54,
-              ),
-            ),
-          ],
+class _Mesure extends StatelessWidget {
+  const _Mesure({required this.valeur, required this.libelle});
+
+  final String valeur;
+  final String libelle;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Column(
+      children: [
+        Text(
+          valeur,
+          style: textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: scheme.primary,
+          ),
         ),
-      ),
-    ],
-  ),
-);
+        const SizedBox(height: 4),
+        Text(
+          libelle,
+          style: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+}

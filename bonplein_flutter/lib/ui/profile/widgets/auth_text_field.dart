@@ -1,6 +1,4 @@
-import 'package:bonplein_flutter/ui/core/themes/app_colors.dart';
 import 'package:bonplein_flutter/ui/core/themes/app_spacing.dart';
-import 'package:bonplein_flutter/ui/core/themes/app_text_style.dart';
 import 'package:flutter/material.dart';
 
 class AuthTextField extends StatefulWidget {
@@ -43,7 +41,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
       children: [
         Text(
           widget.label,
-          style: AppTextStyle.label.copyWith(letterSpacing: 0),
+          style: Theme.of(context).textTheme.labelLarge,
         ),
         const SizedBox(height: AppSpacing.xs),
         TextFormField(
@@ -56,7 +54,6 @@ class _AuthTextFieldState extends State<AuthTextField> {
           obscureText: widget.motDePasse && _masque,
           enableSuggestions: !widget.motDePasse,
           autocorrect: !widget.motDePasse,
-          style: AppTextStyle.body.copyWith(fontSize: 15),
           decoration: InputDecoration(
             hintText: widget.hint,
             prefixIcon: Icon(widget.icon),
@@ -66,7 +63,6 @@ class _AuthTextFieldState extends State<AuthTextField> {
                       _masque
                           ? Icons.visibility_outlined
                           : Icons.visibility_off_outlined,
-                      color: AppColors.neutral400,
                     ),
                     onPressed: () => setState(() => _masque = !_masque),
                   )
