@@ -54,9 +54,9 @@ class StationList extends StatelessWidget {
         return StationCard(
           ville: s.ville,
           adresse: s.adresse,
-          prix: viewModel.prixDe(s)!,
-          distance: viewModel.distanceKm(s)!,
-          temps: viewModel.tempsTrajetMin(s)!,
+          prix: viewModel.prixDe(s),
+          distance: viewModel.distanceKm(s),
+          temps: viewModel.tempsTrajetMin(s),
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute<void>(
