@@ -1,4 +1,3 @@
-import 'package:bonplein_flutter/data/services/geocoding_service.dart';
 import 'package:bonplein_flutter/data/services/location_service.dart';
 import 'package:bonplein_flutter/domain/models/type_carburant.dart';
 import 'package:bonplein_flutter/ui/map/view_models/search_view_model.dart';
@@ -8,6 +7,7 @@ import 'package:bonplein_flutter/ui/nearby_stations/widgets/station_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/fake_geocoding_service.dart';
 import '../../helpers/fake_station_repository.dart';
 
 const AddressSuggestion _adresse = (
@@ -38,7 +38,9 @@ void main() {
     );
     viewModel = SearchViewModel(
       repository: repository,
-      geocoding: GeocodingService(),
+      geocoding: FakeGeocodingService(
+        adresses: [(label: 'Matabiau', latitude: 43.61, longitude: 1.45)],
+      ),
       location: LocationService(),
     );
   });
@@ -86,6 +88,28 @@ void main() {
       expect(cercle.center.dy, closeTo(barre.dy, 0.5), reason: '$icone');
       expect(cercle.width, cercle.height, reason: '$icone');
     }
+  });
+
+  testWidgets('choisir une adresse recharge la liste sur place', (
+    tester,
+  ) async {
+    await afficher(tester);
+    final appels = repository.appelsProches;
+
+    await tester.tap(find.byType(SearchBar));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Matabiau');
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    await tester.tap(find.text('Matabiau').last);
+    await tester.pumpAndSettle();
+
+    expect(viewModel.positionLabel, 'Matabiau');
+    expect(repository.appelsProches, greaterThan(appels));
+    // Toujours la même page, la vue de recherche est fermée
+    expect(find.byType(NearbyStationsScreen), findsOneWidget);
+    expect(find.text('Ma position'), findsNothing);
+    expect(find.widgetWithText(SearchBar, 'Matabiau'), findsOneWidget);
   });
 
   testWidgets('les cartes montrent les badges et l’écart au moins cher', (

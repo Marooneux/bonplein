@@ -1,12 +1,13 @@
-import 'package:bonplein_flutter/data/services/geocoding_service.dart';
 import 'package:bonplein_flutter/data/services/location_service.dart';
 import 'package:bonplein_flutter/domain/models/type_carburant.dart';
+import 'package:bonplein_flutter/ui/core/widgets/fuel_filter.dart';
 import 'package:bonplein_flutter/ui/map/map_screen.dart';
 import 'package:bonplein_flutter/ui/map/widgets/station_markers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator_platform_interface/geolocator_platform_interface.dart';
 
+import '../../helpers/fake_geocoding_service.dart';
 import '../../helpers/fake_geolocator.dart';
 import '../../helpers/fake_station_repository.dart';
 
@@ -33,7 +34,15 @@ void main() {
               ],
               medianes: {_sp95: 2.00},
             ),
-            geocoding: GeocodingService(),
+            geocoding: FakeGeocodingService(
+              adresses: [
+                (
+                  label: 'Capitole, Toulouse',
+                  latitude: 43.6,
+                  longitude: 1.44,
+                ),
+              ],
+            ),
             location: LocationService(),
           ),
         ),
@@ -61,6 +70,26 @@ void main() {
     await tester.tap(find.widgetWithText(FilterChip, 'SP95'));
     await _attendreCarte(tester);
     expect(find.byType(StationMarker), findsNWidgets(3));
+  });
+
+  testWidgets('les suggestions s’ouvrent par-dessus la page sans pousser les '
+      'carburants ni la carte', (tester) async {
+    await afficher(tester);
+    final carburantsAvant = tester.getTopLeft(find.byType(FuelFilter));
+
+    await tester.tap(find.byType(SearchBar));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Capitole');
+    // 400 ms sans frappe avant d'appeler le géocodage
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+
+    expect(find.text('Ma position'), findsOneWidget);
+    expect(find.text('Capitole, Toulouse'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byType(FuelFilter, skipOffstage: false)),
+      carburantsAvant,
+    );
   });
 }
 
