@@ -46,15 +46,21 @@ class StationList extends StatelessWidget {
         ),
       );
     }
+    final plusProche = viewModel.stationLaPlusProche;
     return ListView.builder(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       itemCount: stations.length,
       itemBuilder: (context, index) {
         final s = stations[index];
+        final ecart = viewModel.ecartAuMoinsCher(s);
         return StationCard(
           ville: s.ville,
           adresse: s.adresse,
           prix: viewModel.prixDe(s),
+          ecartAuMoinsCher: ecart,
+          // Plusieurs stations peuvent avoir le même prix le plus bas
+          moinsChere: ecart != null && ecart.abs() < StationCard.epsilon,
+          plusProche: identical(s, plusProche),
           distance: viewModel.distanceKm(s),
           temps: viewModel.tempsTrajetMin(s),
           onTap: () => Navigator.push(

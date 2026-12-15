@@ -5,11 +5,21 @@ import 'package:bonplein_flutter/ui/map/widgets/location_problem_snack_bar.dart'
 import 'package:bonplein_flutter/ui/nearby_stations/nearby_stations_screen.dart';
 import 'package:flutter/material.dart';
 
+/// Barre de recherche d'adresse avec ses suggestions, sur la carte et en
+/// haut de la liste des stations.
+///
+/// Sur la carte ([ouvreLaListe] vrai) choisir une adresse ouvre la liste des
+/// stations. Sur la liste, elle est rechargée sur place.
 class AddressSearchBar extends StatefulWidget {
   const AddressSearchBar({
     required this.viewModel,
     required this.hintText,
     this.onRetour,
+    this.leading,
+    this.trailing,
+    this.texteInitial,
+    this.ouvreLaListe = true,
+    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     super.key,
   });
 
@@ -18,12 +28,26 @@ class AddressSearchBar extends StatefulWidget {
   // Appelée au retour de la page de liste
   final VoidCallback? onRetour;
 
+  /// Icône de début, la loupe par défaut
+  final Widget? leading;
+
+  /// Boutons de fin, le bouton « Ma position » par défaut
+  final List<Widget>? trailing;
+
+  /// Texte déjà écrit dans la barre, par exemple l'adresse choisie
+  final String? texteInitial;
+
+  final bool ouvreLaListe;
+  final EdgeInsetsGeometry padding;
+
   @override
   State<AddressSearchBar> createState() => _AddressSearchBarState();
 }
 
 class _AddressSearchBarState extends State<AddressSearchBar> {
-  final TextEditingController _controller = TextEditingController();
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.texteInitial,
+  );
 
   @override
   void dispose() {
@@ -35,7 +59,7 @@ class _AddressSearchBarState extends State<AddressSearchBar> {
     _controller.text = suggestion.label;
     FocusManager.instance.primaryFocus?.unfocus();
     unawaited(widget.viewModel.selectSuggestion(suggestion));
-    await _ouvrirListe();
+    if (widget.ouvreLaListe) await _ouvrirListe();
   }
 
   /// Stations autour de la position GPS (#229)
@@ -45,7 +69,7 @@ class _AddressSearchBarState extends State<AddressSearchBar> {
     if (!mounted) return;
     if (trouvee) {
       _controller.text = 'Ma position';
-      await _ouvrirListe();
+      if (widget.ouvreLaListe) await _ouvrirListe();
     } else {
       showLocationProblem(context, widget.viewModel);
     }
@@ -70,31 +94,35 @@ class _AddressSearchBarState extends State<AddressSearchBar> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: widget.padding,
       child: Column(
         children: [
           SearchBar(
             controller: _controller,
             hintText: widget.hintText,
-            leading: const Icon(Icons.search),
-            trailing: [
-              ListenableBuilder(
-                listenable: widget.viewModel,
-                builder: (context, _) => widget.viewModel.isLocating
-                    ? const Padding(
-                        padding: EdgeInsets.all(12),
-                        child: SizedBox.square(
-                          dimension: 24,
-                          child: CircularProgressIndicator(strokeWidth: 2.5),
-                        ),
-                      )
-                    : IconButton(
-                        tooltip: 'Stations autour de moi',
-                        icon: const Icon(Icons.my_location),
-                        onPressed: _onMaPosition,
-                      ),
-              ),
-            ],
+            leading: widget.leading ?? const Icon(Icons.search),
+            trailing:
+                widget.trailing ??
+                [
+                  ListenableBuilder(
+                    listenable: widget.viewModel,
+                    builder: (context, _) => widget.viewModel.isLocating
+                        ? const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: SizedBox.square(
+                              dimension: 24,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                              ),
+                            ),
+                          )
+                        : IconButton(
+                            tooltip: 'Stations autour de moi',
+                            icon: const Icon(Icons.my_location),
+                            onPressed: _onMaPosition,
+                          ),
+                  ),
+                ],
             onChanged: widget.viewModel.searchAddress,
             onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
           ),

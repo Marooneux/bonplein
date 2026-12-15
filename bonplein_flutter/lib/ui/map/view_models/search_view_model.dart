@@ -6,6 +6,7 @@ import 'package:bonplein_flutter/data/services/location_service.dart';
 import 'package:bonplein_flutter/domain/models/address_suggestion.dart';
 import 'package:bonplein_flutter/domain/models/coordonnees.dart';
 import 'package:bonplein_flutter/domain/models/location_problem.dart';
+import 'package:bonplein_flutter/domain/models/service_station.dart';
 import 'package:bonplein_flutter/domain/models/station_service.dart';
 import 'package:bonplein_flutter/domain/models/type_carburant.dart';
 import 'package:bonplein_flutter/utils/math_utils.dart';
@@ -13,6 +14,21 @@ import 'package:flutter/foundation.dart';
 
 export 'package:bonplein_flutter/domain/models/address_suggestion.dart';
 export 'package:bonplein_flutter/domain/models/location_problem.dart';
+export 'package:bonplein_flutter/domain/models/service_station.dart';
+
+/// Ordre de la liste des stations
+enum TriStations {
+  prixCroissant,
+  prixDecroissant,
+  distanceCroissante,
+  distanceDecroissante;
+
+  /// Vrai si on trie sur le prix, faux si on trie sur la distance
+  bool get parPrix => this == prixCroissant || this == prixDecroissant;
+
+  bool get decroissant =>
+      this == prixDecroissant || this == distanceDecroissante;
+}
 
 /// Recherche d'adresse et liste des stations autour de l'adresse choisie
 class SearchViewModel extends ChangeNotifier {
@@ -27,19 +43,25 @@ class SearchViewModel extends ChangeNotifier {
   /// Nombre de stations affichées au minimum même si elles sont loin
   static const stationsMinimum = 5;
 
+  static const TypeCarburant carburantParDefaut = TypeCarburant.sp95;
+
   final StationServiceRepository _repository;
   final GeocodingService _geocoding;
   final LocationService _location;
 
   Coordonnees? _position;
   String? _positionLabel;
-  TypeCarburant _carburant = TypeCarburant.sp95;
+  TypeCarburant _carburant = carburantParDefaut;
+  // Stations chargées qui ont un prix, avant le filtre des services
+  List<Station> _stationsChargees = [];
+  // Stations chargées, filtrées par services et triées
   List<Station> _stations = [];
   bool _isLoading = false;
   String? _errorMessage;
   int _requestId = 0;
   bool _disposed = false;
-  bool _triParPrix = false;
+  TriStations _tri = TriStations.distanceCroissante;
+  Set<ServiceStation> _services = {};
   bool _isLocating = false;
   LocationProblem? _locationProblem;
 
@@ -55,7 +77,10 @@ class SearchViewModel extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   bool get hasLocation => _position != null;
-  bool get triParPrix => _triParPrix;
+  TriStations get tri => _tri;
+
+  /// Services que chaque station affichée doit proposer
+  Set<ServiceStation> get services => Set.unmodifiable(_services);
   List<AddressSuggestion> get suggestions => _suggestions;
 
   /// Vrai pendant la lecture du GPS demandée avec le bouton « Ma position »
@@ -65,6 +90,38 @@ class SearchViewModel extends ChangeNotifier {
   LocationProblem? get locationProblem => _locationProblem;
 
   double? prixDe(Station station) => station.prixPourCarburant(_carburant);
+
+  /// Prix le plus bas parmi les stations affichées
+  double? get prixLePlusBas {
+    double? min;
+    for (final s in _stations) {
+      final prix = prixDe(s);
+      if (prix != null && (min == null || prix < min)) min = prix;
+    }
+    return min;
+  }
+
+  /// Écart en euros avec la station la moins chère de la liste (0 pour elle)
+  double? ecartAuMoinsCher(Station station) {
+    final prix = prixDe(station);
+    final min = prixLePlusBas;
+    if (prix == null || min == null) return null;
+    return prix - min;
+  }
+
+  /// Station la plus proche de la position parmi celles affichées
+  Station? get stationLaPlusProche {
+    Station? proche;
+    double? distanceMin;
+    for (final s in _stations) {
+      final km = distanceKm(s);
+      if (km != null && (distanceMin == null || km < distanceMin)) {
+        distanceMin = km;
+        proche = s;
+      }
+    }
+    return proche;
+  }
 
   double? distanceKm(Station station) {
     final depart = _position;
@@ -177,17 +234,44 @@ class SearchViewModel extends ChangeNotifier {
     _requestId++;
     _position = null;
     _positionLabel = null;
+    _stationsChargees = [];
     _stations = [];
     _isLoading = false;
     _errorMessage = null;
     _notify();
   }
 
-  /// Trie la liste par distance ou par prix si triParPrix vaut true
-  Future<void> setTriParPrix({required bool triParPrix}) async {
-    if (_triParPrix == triParPrix) return;
-    _triParPrix = triParPrix;
-    await loadStations();
+  /// Change l'ordre de la liste. L'API choisit les stations selon le prix ou
+  /// la distance : on ne recharge que si ce critère change, le sens est
+  /// appliqué ici.
+  Future<void> setTri(TriStations tri) async {
+    if (_tri == tri) return;
+    final rechargement = _tri.parPrix != tri.parPrix;
+    _tri = tri;
+    if (rechargement) {
+      await loadStations();
+    } else {
+      _appliquerFiltres();
+      _notify();
+    }
+  }
+
+  /// Ajoute ou retire un service exigé dans les filtres
+  void toggleService(ServiceStation service) {
+    if (!_services.remove(service)) _services.add(service);
+    _appliquerFiltres();
+    _notify();
+  }
+
+  /// Bouton « Réinitialiser » des filtres
+  Future<void> reinitialiserFiltres() async {
+    _services = {};
+    if (_carburant != carburantParDefaut) {
+      await selectFuel(carburantParDefaut);
+    } else {
+      _appliquerFiltres();
+      _notify();
+    }
   }
 
   /// Boutons de carburant de la page de liste
@@ -215,7 +299,7 @@ class SearchViewModel extends ChangeNotifier {
         latitude: position.latitude,
         longitude: position.longitude,
         carburant: _carburant,
-        triParPrix: _triParPrix,
+        triParPrix: _tri.parPrix,
       );
       // Peu de stations autour donc on prend les plus proches même loin
       if (result.length < stationsMinimum) {
@@ -227,11 +311,13 @@ class SearchViewModel extends ChangeNotifier {
         }
       }
       if (requestId != _requestId) return;
-      _stations = result.where((s) => prixDe(s) != null).toList();
+      _stationsChargees = result.where((s) => prixDe(s) != null).toList();
+      _appliquerFiltres();
     } on Object {
       // Object et pas Exception car une réponse mal formée lève une
       // TypeError et le chargement ne s'arrêterait jamais
       if (requestId != _requestId) return;
+      _stationsChargees = [];
       _stations = [];
       _errorMessage = 'Impossible de charger les stations.';
     }
@@ -241,8 +327,8 @@ class SearchViewModel extends ChangeNotifier {
   }
 
   /// Les [stationsMinimum] stations les plus proches sans limite de distance
-  Future<List<Station>> _stationsLesPlusProches(Coordonnees position) async {
-    final result = await _repository.getStationsProches(
+  Future<List<Station>> _stationsLesPlusProches(Coordonnees position) {
+    return _repository.getStationsProches(
       latitude: position.latitude,
       longitude: position.longitude,
       rayonKm: null,
@@ -250,14 +336,25 @@ class SearchViewModel extends ChangeNotifier {
       triParPrix: false,
       limit: stationsMinimum,
     );
-    if (_triParPrix) {
-      result.sort(
-        (a, b) => (prixDe(a) ?? double.infinity).compareTo(
-          prixDe(b) ?? double.infinity,
-        ),
-      );
-    }
-    return result;
+  }
+
+  /// Garde les stations qui ont tous les services choisis puis les trie
+  void _appliquerFiltres() {
+    final filtrees = [
+      for (final s in _stationsChargees)
+        if (_services.every((service) => service.estProposePar(s))) s,
+    ];
+    double cle(Station s) =>
+        (_tri.parPrix ? prixDe(s) : distanceKm(s)) ?? double.infinity;
+    // Tri stable : à égalité on garde l'ordre de l'API
+    final indices = {for (final (i, s) in filtrees.indexed) s: i};
+    filtrees.sort((a, b) {
+      final ordre = _tri.decroissant
+          ? cle(b).compareTo(cle(a))
+          : cle(a).compareTo(cle(b));
+      return ordre != 0 ? ordre : indices[a]!.compareTo(indices[b]!);
+    });
+    _stations = filtrees;
   }
 
   void _notify() {

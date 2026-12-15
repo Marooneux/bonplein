@@ -141,4 +141,136 @@ void main() {
       expect(repository.appelsProches, 0);
     });
   });
+
+  group('tri', () {
+    // Du plus proche au plus loin de l'adresse, prix dans le désordre
+    final proche = station(id: 10, prix: {TypeCarburant.sp95: 1.90});
+    final moyen = station(
+      id: 11,
+      longitude: 1.46,
+      prix: {TypeCarburant.sp95: 1.80},
+    );
+    final loin = station(
+      id: 12,
+      longitude: 1.50,
+      prix: {TypeCarburant.sp95: 2.00},
+    );
+
+    setUp(() => repository.stations = [moyen, loin, proche]);
+
+    List<int> ids() => [for (final s in viewModel.stations) s.id];
+
+    test('par défaut de la plus proche à la plus éloignée', () async {
+      await viewModel.selectSuggestion(_adresse);
+
+      expect(viewModel.tri, TriStations.distanceCroissante);
+      expect(repository.trisParPrix, everyElement(isFalse));
+      expect(ids(), [10, 11, 12]);
+    });
+
+    test('distance décroissante sans recharger', () async {
+      await viewModel.selectSuggestion(_adresse);
+      final appels = repository.appelsProches;
+
+      await viewModel.setTri(TriStations.distanceDecroissante);
+
+      expect(repository.appelsProches, appels);
+      expect(ids(), [12, 11, 10]);
+    });
+
+    test("prix croissant : demandé par prix à l'API", () async {
+      await viewModel.selectSuggestion(_adresse);
+      repository.trisParPrix.clear();
+
+      await viewModel.setTri(TriStations.prixCroissant);
+
+      // Le premier appel, celui du rayon, demande le tri par prix
+      expect(repository.trisParPrix.first, isTrue);
+      expect(ids(), [11, 10, 12]);
+    });
+
+    test('prix décroissant', () async {
+      await viewModel.selectSuggestion(_adresse);
+      await viewModel.setTri(TriStations.prixCroissant);
+      final appels = repository.appelsProches;
+
+      await viewModel.setTri(TriStations.prixDecroissant);
+
+      expect(repository.appelsProches, appels);
+      expect(ids(), [12, 10, 11]);
+    });
+
+    test('écart au moins cher et station la plus proche', () async {
+      await viewModel.selectSuggestion(_adresse);
+
+      expect(viewModel.prixLePlusBas, 1.80);
+      expect(viewModel.ecartAuMoinsCher(moyen), 0);
+      expect(viewModel.ecartAuMoinsCher(loin), closeTo(0.20, 1e-9));
+      expect(viewModel.stationLaPlusProche, proche);
+    });
+  });
+
+  group('services', () {
+    final complete = station(
+      id: 20,
+      prix: {TypeCarburant.sp95: 1.90},
+      services: const ['Boutique alimentaire', 'Toilettes publiques'],
+    );
+    final boutique = station(
+      id: 21,
+      prix: {TypeCarburant.sp95: 1.85},
+      services: const ['BOUTIQUE non alimentaire', 'Distributeur de billets'],
+    );
+    final aucun = station(id: 22, prix: {TypeCarburant.sp95: 1.80});
+
+    setUp(() => repository.stations = [complete, boutique, aucun]);
+
+    test('les mots-clés sont cherchés sans tenir compte de la casse', () {
+      expect(ServiceStation.boutique.estProposePar(boutique), isTrue);
+      expect(ServiceStation.dab.estProposePar(boutique), isTrue);
+      expect(ServiceStation.toilettes.estProposePar(boutique), isFalse);
+      expect(ServiceStation.lavage.estProposePar(aucun), isFalse);
+    });
+
+    test('une station doit proposer tous les services choisis', () async {
+      await viewModel.selectSuggestion(_adresse);
+      final appels = repository.appelsProches;
+
+      viewModel.toggleService(ServiceStation.boutique);
+      expect(viewModel.stations, [complete, boutique]);
+
+      viewModel.toggleService(ServiceStation.toilettes);
+      expect(viewModel.stations, [complete]);
+      expect(repository.appelsProches, appels);
+    });
+
+    test('décocher un service le retire', () async {
+      await viewModel.selectSuggestion(_adresse);
+
+      viewModel
+        ..toggleService(ServiceStation.lavage)
+        ..toggleService(ServiceStation.lavage);
+
+      expect(viewModel.services, isEmpty);
+      expect(viewModel.stations, hasLength(3));
+    });
+
+    test('le moins cher est cherché parmi les stations filtrées', () async {
+      await viewModel.selectSuggestion(_adresse);
+
+      viewModel.toggleService(ServiceStation.boutique);
+
+      expect(viewModel.prixLePlusBas, 1.85);
+    });
+
+    test('réinitialiser retire les services et remet le SP95', () async {
+      await viewModel.selectFuel(TypeCarburant.gazole);
+      viewModel.toggleService(ServiceStation.boutique);
+
+      await viewModel.reinitialiserFiltres();
+
+      expect(viewModel.services, isEmpty);
+      expect(viewModel.carburant, TypeCarburant.sp95);
+    });
+  });
 }

@@ -28,7 +28,7 @@ void main() {
               stations: [
                 station(id: 1, longitude: 1.435, prix: {_sp95: 1.95}),
                 station(id: 2, prix: {_sp95: 2.05}),
-                // Sans SP95 : cachée avec le filtre, visible avec Tous
+                // Sans SP95 : cachée avec le filtre, visible sans carburant coché
                 station(id: 3, longitude: 1.453),
               ],
               medianes: {_sp95: 2.00},
@@ -42,22 +42,23 @@ void main() {
     await _attendreCarte(tester);
   }
 
-  testWidgets('Tous affiche toutes les stations au départ', (tester) async {
+  testWidgets('sans carburant coché toutes les stations au départ', (
+    tester,
+  ) async {
     await afficher(tester);
 
     expect(find.byType(StationMarker), findsNWidgets(3));
   });
 
-  testWidgets('un carburant puis Tous réaffiche toutes les stations', (
-    tester,
-  ) async {
+  testWidgets('cocher puis décocher un carburant réaffiche toutes les '
+      'stations', (tester) async {
     await afficher(tester);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'SP95'));
+    await tester.tap(find.widgetWithText(FilterChip, 'SP95'));
     await _attendreCarte(tester);
     expect(find.byType(StationMarker), findsNWidgets(2));
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Tous'));
+    await tester.tap(find.widgetWithText(FilterChip, 'SP95'));
     await _attendreCarte(tester);
     expect(find.byType(StationMarker), findsNWidgets(3));
   });

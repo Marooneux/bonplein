@@ -25,8 +25,8 @@ class MapViewModel extends ChangeNotifier {
   final StationServiceRepository _repository;
 
   Coordonnees? _positionUtilisateur;
-  // null pour Tous
-  TypeCarburant? _filtre;
+  // Carburants cochés, vide pour tous les carburants
+  Set<TypeCarburant> _carburants = {};
   ZoneCarte? _zone;
   Timer? _debounceZone;
   // Toutes les stations de France
@@ -42,7 +42,12 @@ class MapViewModel extends ChangeNotifier {
   final _reinitialisation = StreamController<void>.broadcast();
 
   Coordonnees? get positionUtilisateur => _positionUtilisateur;
-  TypeCarburant? get filtre => _filtre;
+  Set<TypeCarburant> get carburants => Set.unmodifiable(_carburants);
+
+  /// Le carburant dont on affiche les prix et les couleurs, seulement quand
+  /// un seul est coché. Sinon null, comme pour tous les carburants.
+  TypeCarburant? get carburantUnique =>
+      _carburants.length == 1 ? _carburants.first : null;
   List<Station> get stations => _stations;
   Station? get selectedStation => _selected;
 
@@ -56,13 +61,13 @@ class MapViewModel extends ChangeNotifier {
 
   /// Médiane du jour pour le carburant choisi
   double? get medianeDuJour {
-    final carburant = _filtre;
+    final carburant = carburantUnique;
     if (carburant == null) return null;
     return _medianes?.medianes[carburant];
   }
 
   double? prixDe(Station station) {
-    final carburant = _filtre;
+    final carburant = carburantUnique;
     if (carburant == null) return null;
     return station.prixPourCarburant(carburant);
   }
@@ -109,11 +114,17 @@ class MapViewModel extends ChangeNotifier {
     return moinsChere == null ? null : niveauPrix(moinsChere);
   }
 
-  /// Carburant affiché sur la carte, null pour Tous
-  Future<void> selectFiltre(TypeCarburant? carburant) {
-    _filtre = carburant;
+  /// Carburants affichés sur la carte, vide pour tous
+  Future<void> selectCarburants(Set<TypeCarburant> carburants) {
+    _carburants = {...carburants};
     return _charger();
   }
+
+  /// Vrai si la station a un prix pour un des carburants cochés, ou si aucun
+  /// carburant n'est coché
+  bool _aUnCarburantCoche(Station station) =>
+      _carburants.isEmpty ||
+      _carburants.any((c) => station.prixPourCarburant(c) != null);
 
   /// Appelée quand la carte bouge ou zoome
   void zoneChangee(ZoneCarte zone) {
@@ -176,7 +187,7 @@ class MapViewModel extends ChangeNotifier {
         ouest: zone.ouest,
         nord: zone.nord,
         est: zone.est,
-        carburant: _filtre,
+        carburant: carburantUnique,
       );
       // Trop tard si la carte a bougé ou si tout est arrivé
       if (requestId != _requestId || _toutesLesStations != null) return;
@@ -207,23 +218,20 @@ class MapViewModel extends ChangeNotifier {
   }
 
   List<Station> _dansZone(List<Station> stations, ZoneCarte zone) {
-    final carburant = _filtre;
     return [
       for (final s in stations)
         if (s.latitude >= zone.sud &&
             s.latitude <= zone.nord &&
             s.longitude >= zone.ouest &&
             s.longitude <= zone.est &&
-            (carburant == null || s.prixPourCarburant(carburant) != null))
+            _aUnCarburantCoche(s))
           s,
     ];
   }
 
   void _applyResult(List<Station> result) {
-    // Avec Tous on garde aussi les stations sans prix
-    _stations = _filtre == null
-        ? result
-        : result.where((s) => prixDe(s) != null).toList();
+    // Sans carburant coché on garde aussi les stations sans prix
+    _stations = result.where(_aUnCarburantCoche).toList();
 
     // La fiche reste ouverte si la station est encore là
     final selected = _selected;
