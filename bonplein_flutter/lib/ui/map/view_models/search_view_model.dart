@@ -202,8 +202,8 @@ class SearchViewModel extends ChangeNotifier {
       _notify();
       return;
     }
-    // On attend 400 ms sans frappe avant d'appeler l'API
-    _debounce = Timer(const Duration(milliseconds: 400), () async {
+    // On attend 300 ms sans frappe avant d'appeler l'API
+    _debounce = Timer(const Duration(milliseconds: 300), () async {
       final requestId = ++_addressRequestId;
       try {
         final result = await _geocoding.rechercher(

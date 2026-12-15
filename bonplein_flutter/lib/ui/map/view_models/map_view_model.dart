@@ -100,18 +100,35 @@ class MapViewModel extends ChangeNotifier {
     return PriceLevel.moyen;
   }
 
-  /// Couleur de la station la moins chère du groupe
-  PriceLevel? niveauMoinsChere(List<Station> groupe) {
-    Station? moinsChere;
+  /// Station la moins chère du groupe et la plus proche de l'utilisateur en
+  /// cas d'égalité, ou null sans carburant unique
+  Station? moinsChere(List<Station> groupe) {
+    Station? meilleure;
     double? prixMin;
     for (final s in groupe) {
       final prix = prixDe(s);
-      if (prix != null && (prixMin == null || prix < prixMin)) {
+      if (prix == null) continue;
+      if (meilleure == null ||
+          prixMin == null ||
+          prix < prixMin ||
+          (prix == prixMin && _estPlusProche(s, meilleure))) {
         prixMin = prix;
-        moinsChere = s;
+        meilleure = s;
       }
     }
-    return moinsChere == null ? null : niveauPrix(moinsChere);
+    return meilleure;
+  }
+
+  bool _estPlusProche(Station a, Station b) {
+    final distanceA = distanceKm(a);
+    final distanceB = distanceKm(b);
+    return distanceA != null && distanceB != null && distanceA < distanceB;
+  }
+
+  /// Couleur de la station la moins chère du groupe
+  PriceLevel? niveauMoinsChere(List<Station> groupe) {
+    final station = moinsChere(groupe);
+    return station == null ? null : niveauPrix(station);
   }
 
   /// Carburants affichés sur la carte, vide pour tous

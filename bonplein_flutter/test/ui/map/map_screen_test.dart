@@ -80,7 +80,7 @@ void main() {
     await tester.tap(find.byType(SearchBar));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Capitole');
-    // 400 ms sans frappe avant d'appeler le géocodage
+    // 300 ms sans frappe avant d'appeler le géocodage
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
 
