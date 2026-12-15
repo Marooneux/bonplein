@@ -10,6 +10,7 @@ class Utilisateur {
     this.kmEconomises = 0,
     this.economies = 0,
     this.estContributeurActif = false,
+    this.ville,
   });
 
   // Les champs de l'utilisateur ("final" = non modifiables)
@@ -20,6 +21,7 @@ class Utilisateur {
   final double kmEconomises;
   final double economies;          // en euros
   final bool estContributeurActif; // true = affiche le badge "Contributeur actif"
+  final String? ville;
 
   // Constructeur "factory" : fabrique un Utilisateur à partir du JSON
   // reçu de l'API PHP (un Map : clé -> valeur).
@@ -43,6 +45,10 @@ class Utilisateur {
       economies: (json['economies'] as num).toDouble(),
 
       estContributeurActif: json['est_contributeur_actif'] as bool,
+      // Facultative : absente ou vide côté API = pas de ville
+      ville: (json['ville'] as String?)?.trim().isEmpty ?? true
+          ? null
+          : (json['ville'] as String).trim(),
     );
   }
 }

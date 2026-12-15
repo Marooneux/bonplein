@@ -30,8 +30,9 @@ class ProfileViewModel extends ChangeNotifier {
     String email,
     String motDePasse,
     String nom,
-    String prenom,
-  ) async {
+    String prenom, {
+    String? ville,
+  }) async {
     if (_chargement) return;
 
     _chargement = true;
@@ -40,7 +41,7 @@ class ProfileViewModel extends ChangeNotifier {
 
     try {
       _utilisateur = _inscription
-          ? await _authRepository.inscription(email, motDePasse, nom, prenom)
+          ? await _authRepository.inscription(email, motDePasse, nom, prenom, ville: ville,)
           : await _authRepository.connexion(email, motDePasse);
     } on AuthException catch (e) {
       _erreur = e.message;

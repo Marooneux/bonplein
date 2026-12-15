@@ -7,11 +7,13 @@ class ProfileHeader extends StatelessWidget {
     required this.nom,
     required this.membreDepuis,
     this.badge,
+    this.ville,
   });
 
   final String nom;
   final String membreDepuis;
   final String? badge;
+  final String? ville;
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +54,25 @@ class ProfileHeader extends StatelessWidget {
                   color: scheme.onSurfaceVariant,
                 ),
               ),
+              if (ville != null) ...[
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.location_on_outlined,
+                      size: 16,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      ville!,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               if (badge != null) ...[
                 const SizedBox(height: 6),
                 Container(

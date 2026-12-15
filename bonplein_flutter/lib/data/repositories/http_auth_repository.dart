@@ -54,13 +54,15 @@ class HttpAuthRepository implements AuthRepository {
       String email,
       String motDePasse,
       String nom,
-      String prenom,
-      ) =>
+      String prenom, {
+      String? ville,
+    }) =>
       _post('inscription.php', {
         'email': email,
         'mot_de_passe': motDePasse,
         'nom': nom,
         'prenom': prenom,
+        if (ville != null && ville.isNotEmpty) 'ville': ville,
       });
 
   // Pas de session côté serveur pour l'instant : rien à faire

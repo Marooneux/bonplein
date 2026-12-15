@@ -33,6 +33,7 @@ class ProfileDashboard extends StatelessWidget {
             badge: utilisateur.estContributeurActif
                 ? 'Contributeur actif'
                 : null,
+            ville: utilisateur.ville,
           ),
           const SizedBox(height: AppSpacing.md),
 
