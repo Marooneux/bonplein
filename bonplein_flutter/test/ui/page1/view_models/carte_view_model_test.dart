@@ -104,6 +104,26 @@ void main() {
     });
   });
 
+  group('station la moins chère', () {
+    final loin = station(id: 10, latitude: 43.65, prix: {_sp95: 1.90});
+    final proche = station(id: 11, prix: {_sp95: 1.90});
+    final chere = station(id: 12, prix: {_sp95: 2.00});
+
+    test('la plus proche en cas de même prix', () async {
+      await viewModel.selectFiltre('SP95');
+      expect(viewModel.moinsChere([chere, loin, proche]), loin);
+
+      viewModel.positionUtilisateur = (latitude: 43.604, longitude: 1.444);
+      expect(viewModel.moinsChere([chere, loin, proche]), proche);
+    });
+
+    test('aucune avec Tous', () async {
+      await viewModel.selectFiltre(null);
+
+      expect(viewModel.moinsChere([chere, proche]), isNull);
+    });
+  });
+
   group('fiche', () {
     test('reste ouverte si la station est encore dans la zone', () async {
       await viewModel.selectFiltre('SP95');

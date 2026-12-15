@@ -60,21 +60,36 @@ void main() {
     await pumpMap(tester, _eloignees(3));
 
     expect(find.byType(StationMarker), findsNWidgets(3));
+    expect(find.byType(MoinsChereMarker), findsOneWidget);
     expect(find.byType(ClusterBulle), findsNothing);
   });
 
-  testWidgets('5 stations proches forment une bulle', (tester) async {
-    await pumpMap(tester, _groupees(5));
+  testWidgets('la moins chère sort de la bulle des 5 autres', (tester) async {
+    await pumpMap(tester, [
+      ..._groupees(5),
+      station(id: 10, prix: {_sp95: 1.90}),
+    ]);
 
     expect(find.byType(ClusterBulle), findsOneWidget);
     expect(find.text('5'), findsOneWidget);
-    expect(find.byType(StationMarker), findsNothing);
+    expect(find.byType(MoinsChereMarker), findsOneWidget);
+  });
+
+  testWidgets('pas de moins chère avec Tous', (tester) async {
+    final viewModel = await pumpMap(tester, _eloignees(3));
+
+    await viewModel.selectFiltre(null);
+    await tester.pump();
+
+    expect(find.byType(StationMarker), findsNWidgets(3));
+    expect(find.byType(MoinsChereMarker), findsNothing);
   });
 
   testWidgets('4 stations proches restent des pastilles', (tester) async {
     await pumpMap(tester, _groupees(4));
 
     expect(find.byType(StationMarker), findsNWidgets(4));
+    expect(find.byType(MoinsChereMarker), findsOneWidget);
     expect(find.byType(ClusterBulle), findsNothing);
   });
 
@@ -88,13 +103,31 @@ void main() {
   });
 
   testWidgets('toucher une pastille ouvre sa fiche', (tester) async {
+    final viewModel = await pumpMap(tester, _eloignees(2));
+
+    // La dernière pastille dessinée est celle avec le contour
+    await tester.tap(find.byType(StationMarker).first);
+    await tester.pump();
+
+    expect(viewModel.selectedStation?.id, 1);
+    expect(find.byType(StationFiche), findsOneWidget);
+  });
+
+  testWidgets("la fiche s'ouvre au-dessus du contour doré", (tester) async {
     final viewModel = await pumpMap(tester, _eloignees(1));
 
-    await tester.tap(find.byType(StationMarker));
+    await tester.tap(find.byType(MoinsChereMarker));
     await tester.pump();
 
     expect(viewModel.selectedStation?.id, 0);
-    expect(find.byType(StationFiche), findsOneWidget);
+    final fiche = tester.getRect(
+      find.descendant(
+        of: find.byType(StationFiche),
+        matching: find.byType(InkWell),
+      ),
+    );
+    final marqueur = tester.getRect(find.byType(MoinsChereMarker));
+    expect(fiche.bottom, lessThan(marqueur.top));
   });
 
   testWidgets('le bouton i affiche la médiane du jour', (tester) async {

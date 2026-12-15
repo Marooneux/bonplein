@@ -18,9 +18,10 @@ const _ombre = BoxShadow(
 /// Pastille ronde avec une pompe centrée sur la station et colorée selon
 /// son prix
 class StationMarker extends StatelessWidget {
-  const StationMarker({required this.niveau, super.key});
+  const StationMarker({required this.niveau, this.tailleIcone = 20, super.key});
 
   final PriceLevel? niveau;
+  final double tailleIcone;
 
   @override
   Widget build(BuildContext context) {
@@ -33,11 +34,34 @@ class StationMarker extends StatelessWidget {
         ),
         boxShadow: const [_ombre],
       ),
-      child: const Icon(
+      child: Icon(
         Icons.local_gas_station,
         color: AppColors.blanc,
-        size: 20,
+        size: tailleIcone,
       ),
+    );
+  }
+}
+
+/// Grande pastille avec un contour doré pour la station la moins chère de la
+/// zone affichée
+class MoinsChereMarker extends StatelessWidget {
+  const MoinsChereMarker({required this.niveau, super.key});
+
+  static const taille = 60.0;
+
+  final PriceLevel? niveau;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: const BoxDecoration(
+        color: AppColors.dore,
+        shape: BoxShape.circle,
+        boxShadow: [_ombre],
+      ),
+      child: StationMarker(niveau: niveau, tailleIcone: 28),
     );
   }
 }

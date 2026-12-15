@@ -5,6 +5,7 @@ abstract final class AppColors {
   static const vert = Color(0xFF22C55E);
   static const orange = Color(0xFFF97316);
   static const rouge = Color(0xFFEF4444);
+  static const dore = Color(0xFFFACC15);
   static const blueFonce = Color(0xFF0F172A);
 
   //Neutrals

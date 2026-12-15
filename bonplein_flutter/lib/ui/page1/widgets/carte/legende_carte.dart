@@ -124,6 +124,28 @@ class _Legende extends StatelessWidget {
               'Au moins $pourcentage plus cher',
               style,
             ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 12,
+                    height: 12,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.fromBorderSide(
+                        BorderSide(color: AppColors.dore, width: 3),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Flexible(
+                    child: Text('La moins chère de la zone', style: style),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 2),
             // Rétrécit plutôt que de passer à la ligne
             FittedBox(
