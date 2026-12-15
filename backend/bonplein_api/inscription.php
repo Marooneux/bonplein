@@ -1,17 +1,25 @@
 <?php
 require __DIR__ . '/config.php'; // outils communs
 $d = corps();                    // données envoyées par Flutter
+$ville = trim($d['ville'] ?? '');
+$pdo = db(); 
 
-// Cherche l'utilisateur correspondant à l'e-mail
-$stmt = db()->prepare('SELECT * FROM utilisateurs WHERE email = ?');
-$stmt->execute([trim($d['email'] ?? '')]);
-$u = $stmt->fetch(PDO::FETCH_ASSOC);
+// AJOUT : crée l'utilisateur (le code de la base n'avait aucun INSERT)
+$stmt = $pdo->prepare(
+    'INSERT INTO utilisateurs (email, mot_de_passe_hash, nom, prenom, ville)
+     VALUES (?, ?, ?, ?, ?)'
+);
+$stmt->execute([
+    trim($d['email'] ?? ''),                                    // AJOUT
+    password_hash($d['mot_de_passe'] ?? '', PASSWORD_DEFAULT),  // AJOUT : mot de passe haché
+    trim($d['nom'] ?? ''),                                      // AJOUT
+    trim($d['prenom'] ?? ''),                                   // AJOUT
+    $ville === '' ? null : $ville,                              // AJOUT : la ville, NULL si vide
+]);
 
-// Refuse si l'e-mail n'existe pas OU si le mot de passe ne correspond pas au hash.
-// Même message dans les deux cas, pour ne pas révéler quels e-mails existent.
-if (!$u || !password_verify($d['mot_de_passe'] ?? '', $u['mot_de_passe_hash'])) {
-    reponse(401, ['message' => 'E-mail ou mot de passe incorrect']);
-}
+// AJOUT : relit l'utilisateur qu'on vient de créer
+$stmt = $pdo->prepare('SELECT * FROM utilisateurs WHERE id = ?');
+$stmt->execute([$pdo->lastInsertId()]);
 
-// Tout est bon : on renvoie les infos de l'utilisateur
-reponse(200, utilisateurJson($u));
+// MODIFIÉ (base : reponse(200, utilisateurJson($u));) : 201 = "créé"
+reponse(201, utilisateurJson($stmt->fetch(PDO::FETCH_ASSOC)));

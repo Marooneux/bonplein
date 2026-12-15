@@ -36,6 +36,7 @@ function utilisateurJson(array $u): array {
         'km_economises' => (float)$u['km_economises'],
         'economies' => (float)$u['economies'],
         'est_contributeur_actif' => (bool)$u['est_contributeur_actif'],
+        'ville' => $u['ville'] ?? null,  
     ];
 }
 
