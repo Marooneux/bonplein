@@ -25,8 +25,9 @@ class FakeAuthRepository implements AuthRepository {
     String email,
     String motDePasse,
     String nom,
-    String prenom,
-  ) async {
+    String prenom, {
+    String? ville,
+  }) async {
     if (email == emailDejaPris) {
       throw const AuthException('Cette adresse e-mail est déjà utilisée');
     }
@@ -34,6 +35,7 @@ class FakeAuthRepository implements AuthRepository {
       email: email,
       nom: '$prenom $nom',
       membreDepuis: DateTime(2026),
+      ville: ville,
     );
   }
 

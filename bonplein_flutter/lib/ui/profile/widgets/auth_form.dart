@@ -24,8 +24,9 @@ class AuthForm extends StatefulWidget {
     String email,
     String motDePasse,
     String nom,
-    String prenom,
-  )
+    String prenom,{
+    String? ville,
+  })
   onSubmit;
 
   @override
@@ -39,9 +40,11 @@ class _AuthFormState extends State<AuthForm> {
   final _emailController = TextEditingController();
   final _motDePasseController = TextEditingController();
   final _confirmationController = TextEditingController();
+  final _villeController = TextEditingController();
 
   @override
   void dispose() {
+    _villeController.dispose();
     _nomController.dispose();
     _prenomController.dispose();
     _emailController.dispose();
@@ -70,6 +73,7 @@ class _AuthFormState extends State<AuthForm> {
       _motDePasseController.text,
       _nomController.text.trim(),
       _prenomController.text.trim(),
+      ville: _villeController.text.trim(),
     );
   }
 
@@ -142,6 +146,16 @@ class _AuthFormState extends State<AuthForm> {
               motDePasse: true,
               textInputAction: TextInputAction.done,
               validator: _validerConfirmation,
+              onFieldSubmitted: (_) => _envoyer(),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            AuthTextField(
+              controller: _villeController,
+              label: 'Ville (facultatif)',
+              hint: 'Toulouse',
+              icon: Icons.location_city_outlined,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.addressCity],
               onFieldSubmitted: (_) => _envoyer(),
             ),
           ],

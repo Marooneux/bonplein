@@ -7,6 +7,7 @@ import 'package:bonplein_flutter/ui/map/widgets/map_legend.dart';
 import 'package:bonplein_flutter/ui/map/widgets/station_markers.dart';
 import 'package:bonplein_flutter/ui/map/widgets/station_clustering.dart';
 import 'package:bonplein_flutter/ui/map/widgets/station_popup.dart';
+import 'package:bonplein_flutter/ui/station_details/station_details_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_compass/flutter_map_compass.dart';
@@ -90,17 +91,38 @@ class _StationMapState extends State<StationMap> {
     width: 36,
     height: 36,
     child: GestureDetector(
-      onTap: () => _viewModel.selectStation(station),
+      onTap: () => _toucherStation(station),
       child: StationMarker(niveau: _viewModel.niveauPrix(station)),
     ),
   );
+
+  /// Premier toucher : la fiche s'ouvre. Deuxième toucher : la page détail.
+  void _toucherStation(Station station) {
+    if (_viewModel.selectedStation?.id == station.id) {
+      unawaited(_ouvrirDetail(station));
+    } else {
+      _viewModel.selectStation(station);
+    }
+  }
+
+  Future<void> _ouvrirDetail(Station station) {
+    return Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StationDetailsScreen(
+          station: station,
+          distanceKm: _viewModel.distanceKm(station),
+          tempsMin: _viewModel.tempsTrajetMin(station),
+        ),
+      ),
+    );
+  }
 
   Marker _marqueurMoinsChere(Station station) => Marker(
     point: LatLng(station.latitude, station.longitude),
     width: CheapestStationMarker.taille,
     height: CheapestStationMarker.taille,
     child: GestureDetector(
-      onTap: () => _viewModel.selectStation(station),
+      onTap: () => _toucherStation(station),
       child: CheapestStationMarker(niveau: _viewModel.niveauPrix(station)),
     ),
   );

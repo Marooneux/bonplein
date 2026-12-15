@@ -11,7 +11,8 @@ abstract class AuthRepository {
     String email,
     String motDePasse,
     String nom,
-    String prenom,
-  );
+    String prenom, {
+    String? ville,
+  });
   Future<void> deconnexion();
 }
