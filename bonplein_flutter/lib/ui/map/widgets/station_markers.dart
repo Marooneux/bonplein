@@ -45,16 +45,44 @@ class _Pastille extends StatelessWidget {
 /// Pastille ronde avec une pompe centrée sur la station et colorée selon
 /// son prix
 class StationMarker extends StatelessWidget {
-  const StationMarker({required this.niveau, super.key});
+  const StationMarker({required this.niveau, this.tailleIcone = 20, super.key});
 
   final PriceLevel? niveau;
+  final double tailleIcone;
 
   @override
   Widget build(BuildContext context) {
     final ton = tonPrix(context, niveau);
     return _Pastille(
       ton: ton,
-      child: Icon(Icons.local_gas_station, color: ton.onContainer, size: 20),
+      child: Icon(
+        Icons.local_gas_station,
+        color: ton.onContainer,
+        size: tailleIcone,
+      ),
+    );
+  }
+}
+
+/// Grande pastille avec un contour doré pour la station la moins chère de la
+/// zone affichée
+class CheapestStationMarker extends StatelessWidget {
+  const CheapestStationMarker({required this.niveau, super.key});
+
+  static const taille = 60.0;
+
+  final PriceLevel? niveau;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: PriceColors.of(context).dore.container,
+      elevation: 2,
+      shape: const CircleBorder(),
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: StationMarker(niveau: niveau, tailleIcone: 28),
+      ),
     );
   }
 }

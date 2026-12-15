@@ -44,17 +44,22 @@ class PriceColors extends ThemeExtension<PriceColors> {
     required this.bas,
     required this.moyen,
     required this.eleve,
+    required this.dore,
   });
 
   factory PriceColors.fromBrightness(Brightness brightness) => PriceColors(
     bas: PriceTone.fromSeed(AppTheme.seed, brightness),
     moyen: PriceTone.fromSeed(const Color(0xFFF97316), brightness),
     eleve: PriceTone.fromSeed(const Color(0xFFEF4444), brightness),
+    dore: PriceTone.fromSeed(const Color(0xFFFACC15), brightness),
   );
 
   final PriceTone bas;
   final PriceTone moyen;
   final PriceTone eleve;
+
+  /// Contour de la station la moins chère
+  final PriceTone dore;
 
   /// Couleurs du thème courant ; générées à la volée si le thème n'en a pas
   /// (par exemple un MaterialApp de test sans [AppTheme]).
@@ -65,11 +70,17 @@ class PriceColors extends ThemeExtension<PriceColors> {
   }
 
   @override
-  PriceColors copyWith({PriceTone? bas, PriceTone? moyen, PriceTone? eleve}) {
+  PriceColors copyWith({
+    PriceTone? bas,
+    PriceTone? moyen,
+    PriceTone? eleve,
+    PriceTone? dore,
+  }) {
     return PriceColors(
       bas: bas ?? this.bas,
       moyen: moyen ?? this.moyen,
       eleve: eleve ?? this.eleve,
+      dore: dore ?? this.dore,
     );
   }
 

@@ -30,21 +30,33 @@ void main() {
 
   group('stations affichées', () {
     test('seulement celles de la zone qui ont le carburant choisi', () async {
-      await viewModel.selectFiltre(TypeCarburant.sp95);
+      await viewModel.selectCarburants({TypeCarburant.sp95});
 
       expect(viewModel.stations, [dansZone]);
     });
 
-    test('avec Tous celles de la zone même sans prix', () async {
-      await viewModel.selectFiltre(null);
+    test(
+      'plusieurs carburants : celles qui ont au moins un des deux',
+      () async {
+        final avecE85 = station(id: 4, prix: {TypeCarburant.e85: 0.89});
+        repository.stations = [dansZone, sansSp95, avecE85];
+
+        await viewModel.selectCarburants({_sp95, TypeCarburant.e85});
+
+        expect(viewModel.stations, [dansZone, avecE85]);
+      },
+    );
+
+    test('aucun carburant coché : celles de la zone même sans prix', () async {
+      await viewModel.selectCarburants({});
 
       expect(viewModel.stations, [dansZone, sansSp95]);
     });
 
     test('toutes les stations sont téléchargées une seule fois', () async {
-      await viewModel.selectFiltre(TypeCarburant.sp95);
-      await viewModel.selectFiltre(TypeCarburant.gazole);
-      await viewModel.selectFiltre(null);
+      await viewModel.selectCarburants({TypeCarburant.sp95});
+      await viewModel.selectCarburants({TypeCarburant.gazole});
+      await viewModel.selectCarburants({});
 
       expect(repository.appelsToutes, 1);
     });
@@ -52,7 +64,7 @@ void main() {
 
   group('couleurs', () {
     test("selon l'écart de 2 % à la médiane nationale", () async {
-      await viewModel.selectFiltre(TypeCarburant.sp95);
+      await viewModel.selectCarburants({TypeCarburant.sp95});
       await _attendre();
 
       PriceLevel? niveau(double prix) =>
@@ -65,8 +77,18 @@ void main() {
       expect(niveau(2.05), PriceLevel.eleve);
     });
 
-    test('pas de couleur avec Tous', () async {
-      await viewModel.selectFiltre(null);
+    test('pas de prix ni de couleur avec plusieurs carburants', () async {
+      await viewModel.selectCarburants({_sp95, TypeCarburant.gazole});
+      await _attendre();
+
+      expect(viewModel.carburantUnique, isNull);
+      expect(viewModel.prixDe(dansZone), isNull);
+      expect(viewModel.medianeDuJour, isNull);
+      expect(viewModel.niveauPrix(dansZone), isNull);
+    });
+
+    test('pas de couleur sans carburant coché', () async {
+      await viewModel.selectCarburants({});
       await _attendre();
 
       expect(viewModel.niveauPrix(dansZone), isNull);
@@ -74,14 +96,14 @@ void main() {
 
     test('pas de couleur sans médiane', () async {
       repository.medianes = {};
-      await viewModel.selectFiltre(TypeCarburant.sp95);
+      await viewModel.selectCarburants({TypeCarburant.sp95});
       await _attendre();
 
       expect(viewModel.niveauPrix(dansZone), isNull);
     });
 
     test('une bulle prend la couleur de sa station la moins chère', () async {
-      await viewModel.selectFiltre(TypeCarburant.sp95);
+      await viewModel.selectCarburants({TypeCarburant.sp95});
       await _attendre();
 
       final groupe = [
@@ -94,9 +116,9 @@ void main() {
     });
 
     test('les médianes sont demandées une seule fois par jour', () async {
-      await viewModel.selectFiltre(TypeCarburant.sp95);
+      await viewModel.selectCarburants({TypeCarburant.sp95});
       await _attendre();
-      await viewModel.selectFiltre(TypeCarburant.gazole);
+      await viewModel.selectCarburants({TypeCarburant.gazole});
       await viewModel.reinitialiser();
       await _attendre();
 
@@ -104,23 +126,45 @@ void main() {
     });
   });
 
+  group('station la moins chère', () {
+    final loin = station(id: 10, latitude: 43.65, prix: {_sp95: 1.90});
+    final proche = station(id: 11, prix: {_sp95: 1.90});
+    final chere = station(id: 12, prix: {_sp95: 2.00});
+
+    test('la plus proche en cas de même prix', () async {
+      await viewModel.selectCarburants({_sp95});
+      expect(viewModel.moinsChere([chere, loin, proche]), loin);
+
+      viewModel.positionUtilisateur = (latitude: 43.604, longitude: 1.444);
+      expect(viewModel.moinsChere([chere, loin, proche]), proche);
+    });
+
+    test('aucune sans carburant coché ou avec plusieurs', () async {
+      await viewModel.selectCarburants({});
+      expect(viewModel.moinsChere([chere, proche]), isNull);
+
+      await viewModel.selectCarburants({_sp95, TypeCarburant.gazole});
+      expect(viewModel.moinsChere([chere, proche]), isNull);
+    });
+  });
+
   group('fiche', () {
     test('reste ouverte si la station est encore dans la zone', () async {
-      await viewModel.selectFiltre(TypeCarburant.sp95);
+      await viewModel.selectCarburants({TypeCarburant.sp95});
       viewModel.selectStation(dansZone);
 
-      await viewModel.selectFiltre(TypeCarburant.sp95);
+      await viewModel.selectCarburants({TypeCarburant.sp95});
 
       expect(viewModel.selectedStation, dansZone);
     });
 
     test('se ferme si la station sort de la zone', () async {
-      await viewModel.selectFiltre(TypeCarburant.sp95);
+      await viewModel.selectCarburants({TypeCarburant.sp95});
       viewModel
         ..selectStation(dansZone)
         ..zoneChangee((sud: 48.8, ouest: 2.3, nord: 48.9, est: 2.4));
 
-      await viewModel.selectFiltre(TypeCarburant.sp95);
+      await viewModel.selectCarburants({TypeCarburant.sp95});
 
       expect(viewModel.selectedStation, isNull);
     });

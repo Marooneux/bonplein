@@ -3,6 +3,16 @@ import 'package:flutter/material.dart';
 
 /// Texte du bouton de chaque carburant
 extension LibelleCarburant on TypeCarburant {
+  /// Ordre des boutons de carburant dans l'application
+  static const List<TypeCarburant> ordre = [
+    TypeCarburant.sp95,
+    TypeCarburant.e10,
+    TypeCarburant.sp98,
+    TypeCarburant.gazole,
+    TypeCarburant.e85,
+    TypeCarburant.gplc,
+  ];
+
   String get libelle => switch (this) {
     TypeCarburant.sp95 => 'SP95',
     TypeCarburant.e10 => 'SP95-E10',
@@ -13,40 +23,40 @@ extension LibelleCarburant on TypeCarburant {
   };
 }
 
-/// Boutons de choix du carburant, avec « Tous » (null) si [afficherTous]
+/// Boutons de choix des carburants de la carte, plusieurs à la fois.
+/// Aucun bouton coché veut dire tous les carburants.
 class FuelFilter extends StatefulWidget {
   const FuelFilter({
-    this.onFuelSelected,
-    this.carburantInitial,
-    this.afficherTous = true,
+    this.onChanged,
+    this.selectionInitiale = const {},
     super.key,
   });
 
-  /// Appelée avec le carburant choisi, ou null pour « Tous »
-  final ValueChanged<TypeCarburant?>? onFuelSelected;
-  final TypeCarburant? carburantInitial;
-  final bool afficherTous;
+  /// Appelée avec les carburants cochés, vide pour tous
+  final ValueChanged<Set<TypeCarburant>>? onChanged;
+  final Set<TypeCarburant> selectionInitiale;
 
   @override
   State<FuelFilter> createState() => _FuelFilterState();
 }
 
 class _FuelFilterState extends State<FuelFilter> {
-  /// Dans l'ordre des boutons ; null = « Tous »
-  late final List<TypeCarburant?> carburants = [
-    if (widget.afficherTous) null,
-    TypeCarburant.sp95,
-    TypeCarburant.e10,
-    TypeCarburant.sp98,
-    TypeCarburant.gazole,
-    TypeCarburant.e85,
-    TypeCarburant.gplc,
-  ];
+  late final Set<TypeCarburant> _selection = {...widget.selectionInitiale};
 
-  late TypeCarburant? carburantSelectionne = widget.carburantInitial;
+  void _toggle(TypeCarburant carburant, {required bool coche}) {
+    setState(() {
+      if (coche) {
+        _selection.add(carburant);
+      } else {
+        _selection.remove(carburant);
+      }
+    });
+    widget.onChanged?.call(Set.unmodifiable(_selection));
+  }
 
   @override
   Widget build(BuildContext context) {
+    const carburants = LibelleCarburant.ordre;
     return SizedBox(
       height: 40,
       child: ListView.separated(
@@ -67,17 +77,10 @@ class _FuelFilterState extends State<FuelFilter> {
           }
           final carburant = carburants[index];
 
-          return ChoiceChip(
-            label: Text(carburant?.libelle ?? 'Tous'),
-            selected: carburant == carburantSelectionne,
-            showCheckmark: false,
-            onSelected: (_) {
-              setState(() {
-                carburantSelectionne = carburant;
-              });
-
-              widget.onFuelSelected?.call(carburant);
-            },
+          return FilterChip(
+            label: Text(carburant.libelle),
+            selected: _selection.contains(carburant),
+            onSelected: (coche) => _toggle(carburant, coche: coche),
           );
         },
       ),

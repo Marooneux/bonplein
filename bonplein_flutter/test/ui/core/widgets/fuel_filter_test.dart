@@ -4,62 +4,74 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  Future<List<TypeCarburant?>> choisir(
-    WidgetTester tester,
-    List<String> boutons, {
-    bool afficherTous = true,
-  }) async {
-    final choisis = <TypeCarburant?>[];
+  late List<Set<TypeCarburant>> choix;
+
+  Future<void> afficher(WidgetTester tester) async {
+    choix = [];
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
-          body: FuelFilter(
-            afficherTous: afficherTous,
-            onFuelSelected: choisis.add,
-          ),
-        ),
+        home: Scaffold(body: FuelFilter(onChanged: choix.add)),
       ),
     );
-    for (final bouton in boutons) {
-      // La liste défile horizontalement et ne construit que les boutons visibles
-      await tester.scrollUntilVisible(
-        find.text(bouton),
-        100,
-        scrollable: find.byType(Scrollable),
-      );
-      await tester.tap(find.text(bouton));
-      await tester.pump();
-    }
-    return choisis;
   }
 
-  testWidgets('chaque bouton donne son carburant, « Tous » donne null', (
+  Future<void> toucher(WidgetTester tester, String bouton) async {
+    // La liste défile horizontalement et ne construit que les boutons visibles
+    await tester.scrollUntilVisible(
+      find.text(bouton),
+      100,
+      scrollable: find.byType(Scrollable),
+    );
+    await tester.tap(find.text(bouton));
+    await tester.pump();
+  }
+
+  testWidgets('des FilterChip, sans bouton « Tous », aucun coché au départ', (
     tester,
   ) async {
-    final choisis = await choisir(tester, [
-      'SP95',
-      'SP95-E10',
-      'SP98',
-      'Gazole',
-      'E85',
-      'GPL-c',
-      'Tous',
-    ]);
+    await afficher(tester);
 
-    expect(choisis, [
+    expect(find.text('Tous'), findsNothing);
+    final chips = tester.widgetList<FilterChip>(find.byType(FilterChip));
+    expect(chips, isNotEmpty);
+    expect(chips.every((c) => !c.selected), isTrue);
+  });
+
+  testWidgets('plusieurs carburants peuvent être cochés', (tester) async {
+    await afficher(tester);
+
+    await toucher(tester, 'SP95');
+    await toucher(tester, 'Gazole');
+    await toucher(tester, 'GPL-c');
+
+    expect(choix.last, {
       TypeCarburant.sp95,
-      TypeCarburant.e10,
-      TypeCarburant.sp98,
       TypeCarburant.gazole,
-      TypeCarburant.e85,
       TypeCarburant.gplc,
-      null,
+    });
+  });
+
+  testWidgets('décocher le dernier carburant revient à tous les carburants', (
+    tester,
+  ) async {
+    await afficher(tester);
+
+    await toucher(tester, 'SP98');
+    await toucher(tester, 'SP98');
+
+    expect(choix, [
+      {TypeCarburant.sp98},
+      <TypeCarburant>{},
     ]);
   });
 
-  testWidgets('sans « Tous » le bouton n’est pas affiché', (tester) async {
-    await choisir(tester, const [], afficherTous: false);
+  testWidgets('chaque bouton donne son carburant', (tester) async {
+    await afficher(tester);
 
-    expect(find.text('Tous'), findsNothing);
+    for (final carburant in LibelleCarburant.ordre) {
+      await toucher(tester, carburant.libelle);
+    }
+
+    expect(choix.last, TypeCarburant.values.toSet());
   });
 }

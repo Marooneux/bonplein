@@ -12,14 +12,18 @@ class StationPopup extends StatelessWidget {
   const StationPopup({
     required this.station,
     required this.viewModel,
+    required this.ecart,
     super.key,
   });
 
   static const largeur = 240.0;
-  static const hauteur = 140.0;
+  static const hauteur = 120.0;
 
   final Station station;
   final MapViewModel viewModel;
+
+  /// Espace laissé sous la fiche pour voir le marqueur
+  final double ecart;
 
   @override
   Widget build(BuildContext context) {
@@ -120,8 +124,7 @@ class StationPopup extends StatelessWidget {
           size: const Size(16, 8),
           painter: _PopupArrowPainter(couleur: scheme.surfaceContainer),
         ),
-        // Moitié de la pastille plus un petit écart
-        const SizedBox(height: 20),
+        SizedBox(height: ecart),
       ],
     );
   }

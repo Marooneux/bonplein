@@ -1,4 +1,6 @@
 import 'package:bonplein_flutter/ui/core/themes/app_spacing.dart';
+import 'package:bonplein_flutter/ui/core/themes/price_colors.dart';
+import 'package:bonplein_flutter/ui/core/themes/secondary_button_style.dart';
 import 'package:bonplein_flutter/ui/map/view_models/map_view_model.dart';
 import 'package:bonplein_flutter/ui/map/widgets/station_markers.dart';
 import 'package:bonplein_flutter/utils/format_utils.dart';
@@ -37,7 +39,11 @@ class _InfoButtonState extends State<InfoButton> {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                IconButton.filledTonal(
+                IconButton(
+                  style: SecondaryButtonStyle.iconButton(
+                    scheme,
+                    elevation: SecondaryButtonStyle.elevationCarte,
+                  ),
                   tooltip: _ouvert ? 'Fermer la légende' : 'Légende',
                   onPressed: () => setState(() => _ouvert = !_ouvert),
                   icon: Icon(_ouvert ? Icons.close : Icons.info_outline),
@@ -98,6 +104,29 @@ class _Legende extends StatelessWidget {
                 PriceLevel.eleve,
                 'Au moins $pourcentage plus cher',
                 style,
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: PriceColors.of(context).dore.container,
+                          width: 3,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Flexible(
+                      child: Text('La moins chère de la zone', style: style),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 2),
               // Rétrécit plutôt que de passer à la ligne

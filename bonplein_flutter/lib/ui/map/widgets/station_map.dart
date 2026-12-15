@@ -117,6 +117,16 @@ class _StationMapState extends State<StationMap> {
     );
   }
 
+  Marker _marqueurMoinsChere(Station station) => Marker(
+    point: LatLng(station.latitude, station.longitude),
+    width: CheapestStationMarker.taille,
+    height: CheapestStationMarker.taille,
+    child: GestureDetector(
+      onTap: () => _toucherStation(station),
+      child: CheapestStationMarker(niveau: _viewModel.niveauPrix(station)),
+    ),
+  );
+
   Marker _marqueurBulle(List<Station> groupe) {
     final points = [for (final s in groupe) LatLng(s.latitude, s.longitude)];
     final centre = LatLng(
@@ -144,13 +154,15 @@ class _StationMapState extends State<StationMap> {
   }
 
   Widget _coucheStations() {
+    final moinsChere = _viewModel.moinsChere(_viewModel.stations);
+    // La moins chère est affichée à part pour ne pas être cachée par une bulle
+    final autres = moinsChere == null
+        ? _viewModel.stations
+        : _viewModel.stations.where((s) => s != moinsChere).toList();
     // Reconstruit quand la carte bouge
     return Builder(
       builder: (context) {
-        final groupes = _regroupement.grouper(
-          _viewModel.stations,
-          MapCamera.of(context),
-        );
+        final groupes = _regroupement.grouper(autres, MapCamera.of(context));
         return MarkerLayer(
           // Restent droites quand la carte tourne
           rotate: true,
@@ -160,6 +172,8 @@ class _StationMapState extends State<StationMap> {
                 _marqueurBulle(groupe)
               else
                 for (final station in groupe) _marqueurStation(station),
+            // En dernier pour passer au-dessus des autres
+            if (moinsChere != null) _marqueurMoinsChere(moinsChere),
           ],
         );
       },
@@ -168,6 +182,12 @@ class _StationMapState extends State<StationMap> {
 
   Widget _coucheFiche() {
     final selected = _viewModel.selectedStation;
+    // Moitié du marqueur plus un petit écart
+    final ecart =
+        selected != null &&
+            selected == _viewModel.moinsChere(_viewModel.stations)
+        ? CheapestStationMarker.taille / 2 + 2
+        : 20.0;
     return MarkerLayer(
       rotate: true,
       markers: [
@@ -175,10 +195,14 @@ class _StationMapState extends State<StationMap> {
           Marker(
             point: LatLng(selected.latitude, selected.longitude),
             width: StationPopup.largeur,
-            height: StationPopup.hauteur,
-            // La pointe de la fiche juste au-dessus de la pastille
+            height: StationPopup.hauteur + ecart,
+            // La pointe de la fiche juste au-dessus du marqueur
             alignment: Alignment.topCenter,
-            child: StationPopup(station: selected, viewModel: _viewModel),
+            child: StationPopup(
+              station: selected,
+              viewModel: _viewModel,
+              ecart: ecart,
+            ),
           ),
       ],
     );
@@ -230,7 +254,7 @@ class _StationMapState extends State<StationMap> {
             ListenableBuilder(
               listenable: _viewModel,
               builder: (context, _) => InfoButton(
-                avecPrix: _viewModel.filtre != null,
+                avecPrix: _viewModel.carburantUnique != null,
                 mediane: _viewModel.medianeDuJour,
               ),
             ),

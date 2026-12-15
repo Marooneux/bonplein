@@ -77,11 +77,12 @@ class _MapScreenState extends State<MapScreen> {
             onRetour: () => unawaited(_mapViewModel.reinitialiser()),
           ),
           FuelFilter(
-            onFuelSelected: (carburant) {
-              unawaited(_mapViewModel.selectFiltre(carburant));
-              // La liste s'ouvrira avec le carburant choisi sur la carte
-              if (carburant != null) {
-                unawaited(_searchViewModel.selectFuel(carburant));
+            onChanged: (carburants) {
+              unawaited(_mapViewModel.selectCarburants(carburants));
+              // La liste n'affiche qu'un carburant : elle s'ouvrira avec
+              // celui de la carte s'il est seul coché
+              if (carburants.length == 1) {
+                unawaited(_searchViewModel.selectFuel(carburants.first));
               }
             },
           ),
