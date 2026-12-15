@@ -9,6 +9,7 @@ Station station({
   double latitude = 43.604,
   double longitude = 1.444,
   Map<TypeCarburant, double> prix = const {},
+  List<String> services = const [],
 }) {
   return Station(
     id: id,
@@ -23,7 +24,7 @@ Station station({
       for (final MapEntry(:key, :value) in prix.entries)
         Carburant(type: key, prix: value),
     ],
-    services: const [],
+    services: services,
   );
 }
 
@@ -42,6 +43,9 @@ class FakeStationRepository extends StationServiceRepository {
   int appelsZone = 0;
   int appelsMedianes = 0;
   int appelsProches = 0;
+
+  /// Valeur de triParPrix de chaque appel à getStationsProches
+  final List<bool> trisParPrix = [];
 
   @override
   Future<List<Station>> getToutesLesStations() async {
@@ -79,6 +83,7 @@ class FakeStationRepository extends StationServiceRepository {
     int offset = 0,
   }) async {
     appelsProches++;
+    trisParPrix.add(triParPrix);
     return stations;
   }
 }
