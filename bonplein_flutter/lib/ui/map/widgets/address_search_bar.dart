@@ -18,6 +18,7 @@ class AddressSearchBar extends StatefulWidget {
     this.leading,
     this.trailing,
     this.texteInitial,
+    this.actions = const [],
     this.ouvreLaListe = true,
     this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     super.key,
@@ -37,6 +38,10 @@ class AddressSearchBar extends StatefulWidget {
   /// Texte déjà écrit dans la barre, par exemple l'adresse choisie
   final String? texteInitial;
 
+  /// Boutons placés à droite de la barre, sur la même ligne et centrés sur
+  /// elle. Les suggestions s'ouvrent sous la ligne entière.
+  final List<Widget> actions;
+
   final bool ouvreLaListe;
   final EdgeInsetsGeometry padding;
 
@@ -45,6 +50,8 @@ class AddressSearchBar extends StatefulWidget {
 }
 
 class _AddressSearchBarState extends State<AddressSearchBar> {
+  static const double _tailleIconeDebut = 48;
+
   late final TextEditingController _controller = TextEditingController(
     text: widget.texteInitial,
   );
@@ -97,34 +104,15 @@ class _AddressSearchBarState extends State<AddressSearchBar> {
       padding: widget.padding,
       child: Column(
         children: [
-          SearchBar(
-            controller: _controller,
-            hintText: widget.hintText,
-            leading: widget.leading ?? const Icon(Icons.search),
-            trailing:
-                widget.trailing ??
-                [
-                  ListenableBuilder(
-                    listenable: widget.viewModel,
-                    builder: (context, _) => widget.viewModel.isLocating
-                        ? const Padding(
-                            padding: EdgeInsets.all(12),
-                            child: SizedBox.square(
-                              dimension: 24,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                              ),
-                            ),
-                          )
-                        : IconButton(
-                            tooltip: 'Stations autour de moi',
-                            icon: const Icon(Icons.my_location),
-                            onPressed: _onMaPosition,
-                          ),
-                  ),
-                ],
-            onChanged: widget.viewModel.searchAddress,
-            onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+          Row(
+            children: [
+              Expanded(child: _barre()),
+              if (widget.actions.isNotEmpty) ...[
+                // Avec les 4 px de marge des IconButton : 8 px visibles
+                const SizedBox(width: 4),
+                ...widget.actions,
+              ],
+            ],
           ),
           ListenableBuilder(
             listenable: widget.viewModel,
@@ -153,6 +141,41 @@ class _AddressSearchBarState extends State<AddressSearchBar> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _barre() {
+    return SearchBar(
+      controller: _controller,
+      hintText: widget.hintText,
+      // Emplacement fixe de 48 px, la taille d'un IconButton : la loupe de
+      // la carte et la flèche retour de la liste sont au même endroit
+      leading: SizedBox.square(
+        dimension: _tailleIconeDebut,
+        child: Center(child: widget.leading ?? const Icon(Icons.search)),
+      ),
+      trailing:
+          widget.trailing ??
+          [
+            ListenableBuilder(
+              listenable: widget.viewModel,
+              builder: (context, _) => widget.viewModel.isLocating
+                  ? const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: SizedBox.square(
+                        dimension: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2.5),
+                      ),
+                    )
+                  : IconButton(
+                      tooltip: 'Stations autour de moi',
+                      icon: const Icon(Icons.my_location),
+                      onPressed: _onMaPosition,
+                    ),
+            ),
+          ],
+      onChanged: widget.viewModel.searchAddress,
+      onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
     );
   }
 }

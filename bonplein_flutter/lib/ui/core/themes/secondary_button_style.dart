@@ -10,6 +10,10 @@ abstract final class SecondaryButtonStyle {
 
   static Color icone(ColorScheme scheme) => scheme.onSurfaceVariant;
 
+  /// Élévation par défaut de la SearchBar Material 3, pour les boutons
+  /// placés à côté d'elle
+  static const double elevationBarre = 6;
+
   /// Élévation des boutons posés sur la carte, pour qu'ils s'en détachent
   static const double elevationCarte = 3;
 

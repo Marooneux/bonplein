@@ -68,6 +68,26 @@ void main() {
     );
   });
 
+  testWidgets('les boutons Trier et Filtres sont ronds et centrés sur la '
+      'barre de recherche', (tester) async {
+    await afficher(tester);
+
+    final barre = tester.getCenter(find.byType(SearchBar));
+    for (final icone in [Icons.swap_vert, Icons.tune]) {
+      // Le cercle visible est le Material du bouton
+      final cercle = tester.getRect(
+        find
+            .descendant(
+              of: find.widgetWithIcon(IconButton, icone),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(cercle.center.dy, closeTo(barre.dy, 0.5), reason: '$icone');
+      expect(cercle.width, cercle.height, reason: '$icone');
+    }
+  });
+
   testWidgets('les cartes montrent les badges et l’écart au moins cher', (
     tester,
   ) async {

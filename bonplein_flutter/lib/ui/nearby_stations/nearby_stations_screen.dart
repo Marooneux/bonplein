@@ -18,70 +18,48 @@ class NearbyStationsScreen extends StatelessWidget {
 
   final SearchViewModel viewModel;
 
-  /// Hauteur de la barre de recherche Material 3, pour centrer les boutons
-  static const _hauteurBarre = 56.0;
-
   @override
   Widget build(BuildContext context) {
+    // Même ombre que la barre de recherche : ils forment un seul groupe
     final styleBouton = SecondaryButtonStyle.iconButton(
       Theme.of(context).colorScheme,
+      elevation: SecondaryButtonStyle.elevationBarre,
     );
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
+            AddressSearchBar(
+              viewModel: viewModel,
+              hintText: 'Rechercher une adresse',
+              texteInitial: viewModel.positionLabel,
+              ouvreLaListe: false,
+              // Les IconButton ont 4 px de marge : 16 px visibles à droite
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.sm,
                 AppSpacing.xs,
-                AppSpacing.xs,
+                AppSpacing.sm - 4,
                 AppSpacing.xs,
               ),
-              child: Row(
-                // Les suggestions s'ouvrent sous la barre, les boutons
-                // restent à sa hauteur
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: AddressSearchBar(
-                      viewModel: viewModel,
-                      hintText: 'Rechercher une adresse',
-                      texteInitial: viewModel.positionLabel,
-                      ouvreLaListe: false,
-                      padding: EdgeInsets.zero,
-                      leading: IconButton(
-                        tooltip: 'Retour',
-                        icon: const Icon(Icons.arrow_back),
-                        onPressed: () => Navigator.of(context).maybePop(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  // Center garde les boutons ronds à la hauteur de la barre
-                  SizedBox(
-                    height: _hauteurBarre,
-                    child: Center(
-                      child: IconButton(
-                        style: styleBouton,
-                        tooltip: 'Trier',
-                        icon: const Icon(Icons.swap_vert),
-                        onPressed: () => showSortSheet(context, viewModel),
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    height: _hauteurBarre,
-                    child: Center(
-                      child: IconButton(
-                        style: styleBouton,
-                        tooltip: 'Filtres',
-                        icon: const Icon(Icons.tune),
-                        onPressed: () => showFiltersSheet(context, viewModel),
-                      ),
-                    ),
-                  ),
-                ],
+              leading: IconButton(
+                tooltip: 'Retour',
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => Navigator.of(context).maybePop(),
               ),
+              actions: [
+                IconButton(
+                  style: styleBouton,
+                  tooltip: 'Trier',
+                  icon: const Icon(Icons.swap_vert),
+                  onPressed: () => showSortSheet(context, viewModel),
+                ),
+                IconButton(
+                  style: styleBouton,
+                  tooltip: 'Filtres',
+                  icon: const Icon(Icons.tune),
+                  onPressed: () => showFiltersSheet(context, viewModel),
+                ),
+              ],
             ),
             Expanded(
               child: ListenableBuilder(

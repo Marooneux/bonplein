@@ -61,4 +61,38 @@ void main() {
     expect(find.textContaining('Activez la localisation'), findsOneWidget);
     expect(find.widgetWithText(SnackBarAction, 'Réglages'), findsOneWidget);
   });
+
+  testWidgets('la loupe de la carte et la flèche retour de la liste sont '
+      'au même endroit, le texte commence au même x', (tester) async {
+    Future<({Offset icone, double texte})> mesurer(
+      Widget? leading,
+      IconData icone,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AddressSearchBar(
+              viewModel: viewModel,
+              hintText: 'Adresse',
+              leading: leading,
+            ),
+          ),
+        ),
+      );
+      return (
+        icone: tester.getCenter(find.byIcon(icone)),
+        texte: tester.getTopLeft(find.byType(TextField)).dx,
+      );
+    }
+
+    final carte = await mesurer(null, Icons.search);
+    final liste = await mesurer(
+      IconButton(onPressed: () {}, icon: const Icon(Icons.arrow_back)),
+      Icons.arrow_back,
+    );
+
+    expect(carte.icone.dx, closeTo(liste.icone.dx, 0.5));
+    expect(carte.icone.dy, closeTo(liste.icone.dy, 0.5));
+    expect(carte.texte, closeTo(liste.texte, 0.5));
+  });
 }
