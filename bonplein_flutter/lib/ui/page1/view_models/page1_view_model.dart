@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' show ln10, log;
 
 import 'package:bonplein_flutter/data/repositories/station_service_repository.dart';
 import 'package:bonplein_flutter/domain/models/coordonnees.dart';
@@ -23,8 +22,8 @@ class Page1ViewModel extends ChangeNotifier {
   final StationServiceRepository _repository;
   final Dio _dio = Dio(
     BaseOptions(
-      connectTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 10),
+      connectTimeout: const Duration(seconds: 5),
+      receiveTimeout: const Duration(seconds: 5),
     ),
   );
 
@@ -109,8 +108,8 @@ class Page1ViewModel extends ChangeNotifier {
       _notify();
       return;
     }
-    // On attend 400 ms sans frappe avant d'appeler l'API
-    _debounce = Timer(const Duration(milliseconds: 400), () async {
+    // On attend 300 ms sans frappe avant d'appeler l'API
+    _debounce = Timer(const Duration(milliseconds: 300), () async {
       final requestId = ++_addressRequestId;
       try {
         final result = await _fetchAddresses(query);
@@ -130,8 +129,8 @@ class Page1ViewModel extends ChangeNotifier {
       'https://data.geopf.fr/geocodage/search',
       queryParameters: {
         'q': query,
-        // On en demande plus pour pouvoir retrier selon la distance
-        'limit': position == null ? 5 : 20,
+        'limit': 5,
+        // L'API met déjà en avant les adresses proches de cette position
         if (position != null) ...{
           'lat': position.latitude,
           'lon': position.longitude,
@@ -139,40 +138,19 @@ class Page1ViewModel extends ChangeNotifier {
       },
     );
     final features = (response.data?['features'] as List<dynamic>?) ?? [];
-    final results = [
+    return [
       for (final f in features.cast<Map<String, dynamic>>()) _parseFeature(f),
     ];
-    if (position == null) return [for (final r in results) r.suggestion];
-
-    // L'API trie surtout sur le texte donc on enlève un peu de score aux
-    // adresses lointaines sans que la distance écrase la pertinence
-    double rang(({AddressSuggestion suggestion, double score}) r) {
-      final km = calculerDistanceKm(
-        lat1: position.latitude,
-        lon1: position.longitude,
-        lat2: r.suggestion.latitude,
-        lon2: r.suggestion.longitude,
-      );
-      return r.score - 0.05 * log(1 + km) / ln10;
-    }
-
-    results.sort((a, b) => rang(b).compareTo(rang(a)));
-    return [for (final r in results.take(5)) r.suggestion];
   }
 
-  ({AddressSuggestion suggestion, double score}) _parseFeature(
-    Map<String, dynamic> f,
-  ) {
+  AddressSuggestion _parseFeature(Map<String, dynamic> f) {
     final properties = f['properties'] as Map<String, dynamic>;
     final geometry = f['geometry'] as Map<String, dynamic>;
     final coordinates = geometry['coordinates'] as List<dynamic>;
     return (
-      suggestion: (
-        label: _formatLabel(properties),
-        longitude: (coordinates[0] as num).toDouble(),
-        latitude: (coordinates[1] as num).toDouble(),
-      ),
-      score: (properties['score'] as num?)?.toDouble() ?? 0,
+      label: _formatLabel(properties),
+      longitude: (coordinates[0] as num).toDouble(),
+      latitude: (coordinates[1] as num).toDouble(),
     );
   }
 
