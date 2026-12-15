@@ -56,6 +56,7 @@ class ProfileViewModel extends ChangeNotifier {
     await _authRepository.deconnexion();
     _utilisateur = null;
     _erreur = null;
+    _inscription = false;
     notifyListeners();
   }
 
