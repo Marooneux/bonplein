@@ -1,4 +1,5 @@
 import 'package:bonplein_flutter/ui/core/themes/app_spacing.dart';
+import 'package:bonplein_flutter/ui/core/themes/secondary_button_style.dart';
 import 'package:bonplein_flutter/ui/core/widgets/fuel_filter.dart';
 import 'package:bonplein_flutter/ui/map/view_models/search_view_model.dart';
 import 'package:bonplein_flutter/ui/map/widgets/address_search_bar.dart';
@@ -22,6 +23,9 @@ class NearbyStationsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final styleBouton = SecondaryButtonStyle.iconButton(
+      Theme.of(context).colorScheme,
+    );
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -53,20 +57,27 @@ class NearbyStationsScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 4),
+                  // Center garde les boutons ronds à la hauteur de la barre
                   SizedBox(
                     height: _hauteurBarre,
-                    child: IconButton.filledTonal(
-                      tooltip: 'Trier',
-                      icon: const Icon(Icons.swap_vert),
-                      onPressed: () => showSortSheet(context, viewModel),
+                    child: Center(
+                      child: IconButton(
+                        style: styleBouton,
+                        tooltip: 'Trier',
+                        icon: const Icon(Icons.swap_vert),
+                        onPressed: () => showSortSheet(context, viewModel),
+                      ),
                     ),
                   ),
                   SizedBox(
                     height: _hauteurBarre,
-                    child: IconButton.filledTonal(
-                      tooltip: 'Filtres',
-                      icon: const Icon(Icons.tune),
-                      onPressed: () => showFiltersSheet(context, viewModel),
+                    child: Center(
+                      child: IconButton(
+                        style: styleBouton,
+                        tooltip: 'Filtres',
+                        icon: const Icon(Icons.tune),
+                        onPressed: () => showFiltersSheet(context, viewModel),
+                      ),
                     ),
                   ),
                 ],

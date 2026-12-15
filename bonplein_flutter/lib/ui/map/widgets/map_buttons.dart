@@ -1,3 +1,4 @@
+import 'package:bonplein_flutter/ui/core/themes/secondary_button_style.dart';
 import 'package:flutter/material.dart';
 
 /// Taille commune aux boutons posés sur la carte (FloatingActionButton.small)
@@ -10,6 +11,7 @@ class RecenterButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Align(
       alignment: Alignment.bottomRight,
       // Sous la boussole : 10 de marge, le bouton, puis 12 d'écart
@@ -17,6 +19,10 @@ class RecenterButton extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(10, 62, 10, 10),
         child: FloatingActionButton.small(
           heroTag: null,
+          backgroundColor: SecondaryButtonStyle.fond(scheme),
+          foregroundColor: SecondaryButtonStyle.icone(scheme),
+          elevation: SecondaryButtonStyle.elevationCarte,
+          shape: const CircleBorder(),
           tooltip: 'Recentrer',
           onPressed: onPressed,
           child: const Icon(Icons.my_location),
@@ -34,8 +40,8 @@ class CompassIcon extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     return Material(
-      color: scheme.primaryContainer,
-      elevation: 3,
+      color: SecondaryButtonStyle.fond(scheme),
+      elevation: SecondaryButtonStyle.elevationCarte,
       shape: const CircleBorder(),
       child: SizedBox.square(
         dimension: tailleBoutonCarte,
@@ -43,7 +49,7 @@ class CompassIcon extends StatelessWidget {
           painter: _CompassNeedlePainter(
             nord: scheme.error,
             sud: scheme.outline,
-            centre: scheme.onPrimaryContainer,
+            centre: SecondaryButtonStyle.icone(scheme),
           ),
         ),
       ),
