@@ -25,7 +25,7 @@ Future<MapViewModel> pumpMap(
     ),
   );
   addTearDown(viewModel.dispose);
-  await viewModel.selectFiltre(TypeCarburant.sp95);
+  await viewModel.selectCarburants({TypeCarburant.sp95});
 
   await tester.pumpWidget(
     MaterialApp(

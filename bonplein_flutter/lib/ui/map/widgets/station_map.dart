@@ -208,7 +208,7 @@ class _StationMapState extends State<StationMap> {
             ListenableBuilder(
               listenable: _viewModel,
               builder: (context, _) => InfoButton(
-                avecPrix: _viewModel.filtre != null,
+                avecPrix: _viewModel.carburantUnique != null,
                 mediane: _viewModel.medianeDuJour,
               ),
             ),
